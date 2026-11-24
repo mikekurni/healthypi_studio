@@ -121,6 +121,7 @@ class _TracePainter extends CustomPainter {
 
     final wanted = (windowSeconds * data.samplingRate).round().clamp(2, capacity);
     final count = available < wanted ? available : wanted;
+    final windowSamples = wanted;
 
     // Vertical range: the channel's configured window, or the buffer's own
     // extent when the channel is autoscaling.
@@ -143,19 +144,39 @@ class _TracePainter extends CustomPainter {
     final stride = (count / (size.width * 2)).ceil().clamp(1, count);
     final path = Path();
     final start = data.writeIndex - count;
+    final penSlot = data.channelSampleIndex % windowSamples;
+    final gapSlots = windowSamples >= 4
+        ? ((12.0 / size.width) * windowSamples).round().clamp(1, windowSamples ~/ 4)
+        : 1;
     var first = true;
+    int? prevSlot;
+    var prevSkipped = false;
     for (var i = 0; i < count; i += stride) {
       final idx = (start + i + capacity * 2) % capacity;
-      final v = data.buffer[idx].value;
-      if (!v.isFinite) continue;
-      final x = size.width * (i / (count - 1));
+      final point = data.buffer[idx];
+      final v = point.value;
+      if (!v.isFinite) {
+        prevSkipped = true;
+        continue;
+      }
+      final slot = point.sampleIndex % windowSamples;
+      // Eraser gap ahead of the pen: leave grid visible.
+      if ((slot - penSlot + windowSamples) % windowSamples < gapSlots) {
+        prevSkipped = true;
+        continue;
+      }
+      final x = size.width * slot / windowSamples;
       final y = size.height - ((v - lo) / span) * size.height;
-      if (first) {
-        path.moveTo(x, y.clamp(-size.height, size.height * 2));
+      final clampedY = y.clamp(-size.height, size.height * 2);
+      final wrap = prevSlot != null && slot < prevSlot;
+      if (first || prevSkipped || wrap) {
+        path.moveTo(x, clampedY);
         first = false;
       } else {
-        path.lineTo(x, y.clamp(-size.height, size.height * 2));
+        path.lineTo(x, clampedY);
       }
+      prevSlot = slot;
+      prevSkipped = false;
     }
     if (first) return;
 
