@@ -761,7 +761,7 @@ class _VitalsHudState extends State<_VitalsHud> {
       return _HudPanel(
         padding: const EdgeInsets.all(8),
         child: _HudChevron(
-          icon: Icons.expand_more,
+          icon: Icons.chevron_right,
           tooltip: 'Show vitals',
           onTap: () => setState(() => _collapsed = false),
         ),
@@ -852,7 +852,7 @@ class _VitalsHudState extends State<_VitalsHud> {
           Container(width: 1, height: 24, color: p.hudOutline),
           const SizedBox(width: 8),
           _HudChevron(
-            icon: Icons.expand_less,
+            icon: Icons.chevron_left,
             tooltip: 'Hide vitals',
             onTap: () => setState(() => _collapsed = true),
           ),
