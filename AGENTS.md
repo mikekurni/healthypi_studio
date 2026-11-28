@@ -126,6 +126,31 @@ Custom OpenCode agents live in `.opencode/agents/`:
 | `flutter-coder` | Implements tasks in `lib/`, `test/`, `pubspec.yaml`. |
 | `flutter-reviewer` | Runs `flutter analyze` / `flutter test`, reports findings. |
 
+## Workflow (latest plan)
+
+This section is mandatory for future work.
+
+- `origin` is the personal fork. `upstream` is Protocentral and read-only.
+- Sync local `main` with `git fetch upstream && git rebase upstream/main main`.
+- Never merge `main` into feature branches; rebase instead.
+- Keep local changes on `feature/<slug>` branches.
+- Track feature differences in `docs/UPSTREAM_FEATURE_MATRIX.md`.
+- Record upstream commit hashes in the matrix after each sync.
+- Keep a local delta list for commits that must survive syncs.
+- Update `docs/PROTOCOL_REFERENCE.md` before changing wire behavior.
+- Regenerate `lib/protocol/*.g.dart` with `dart run tool/gen_protocol.dart`; do not hand-edit generated files.
+- Run `flutter analyze --no-fatal-infos` and `flutter test` before merging.
+- Internal user-guide docs under `docs/` may be gitignored and are not shipped.
+- Graphify:
+  - Rebuild the parent graph after code changes:
+    `cd ~/Projects/hpi6 && graphify update .` or the merged command from
+    `docs/CROSS_REPO_WORKFLOW.md`.
+  - Do not treat dirty graph files as a reason to skip graphify.
+- GitHub:
+  - Do not push to upstream.
+  - Push finished features to `origin/main` only after checks pass.
+  - Keep commits clean, modular, and ready for a future upstream PR.
+
 ## Session modes
 
 - **caveman** (terse chat replies) and **ponytail full** (smallest complete change)

@@ -134,3 +134,15 @@ CLAUDE.md
 
 # macOS Finder metadata
 .DS_Store
+
+# Internal docs (not committed)
+/docs/Link_Health.md
+/docs/Device.md
+/docs/FILTERS.md
+/docs/Settings.md
+/docs/Records.md
+/docs/EEG.md
+/docs/HRV.md
+/docs/LIVE.md
+/docs/Header-Footer.md
+/docs/UPSTREAM_FEATURE_MATRIX.md

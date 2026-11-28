@@ -16,3 +16,11 @@
 ## Checkpoint: Complete
 - [x] All acceptance criteria met
 - [x] Ready for review
+
+## Folder rename: healthypi_studio -> porta_studio / healthypi_fw -> porta_fw
+- [ ] Confirm exact folder names with `ls ~/Projects/hpi6`
+- [ ] Rename only the intended folders
+- [ ] Edit `docs/CROSS_REPO_WORKFLOW.md` paths and clone example
+- [ ] Rebuild graphify from parent: `/graphify ~/Projects/hpi6/porta_studio ~/Projects/hpi6/porta_fw`
+- [ ] Run `flutter clean` in the studio repo to regenerate ephemeral paths
+- [ ] Verify `git status`, `flutter analyze --no-fatal-infos`, and `flutter test`
