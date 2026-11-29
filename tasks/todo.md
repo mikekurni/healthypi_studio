@@ -5,7 +5,7 @@
 - [x] Task 0.2: Add synthetic fixtures and failing tests
 
 ## Phase 1: Data preparation
-- [ ] Task 1.1: Read report window with timestamps
+- [x] Task 1.1: Read report window with timestamps
 - [ ] Task 1.2: Build per-lead series and availability map
 - [ ] Task 1.3: Detect gaps
 - [ ] Task 1.4: Compute per-cell median baseline
