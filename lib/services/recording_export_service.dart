@@ -389,6 +389,7 @@ class RecordingExportService extends ChangeNotifier {
     required String inputFilePath,
     String? outputFileName,
     Directory? outputDirectory,
+    int maxSeconds = 10,
   }) async {
     _isExporting = true;
     _error = null;
@@ -417,9 +418,10 @@ class RecordingExportService extends ChangeNotifier {
       for (final c in channels) {
         samplesByChannel[c.id] = <double>[];
       }
+      final maxSamples = maxSeconds * channels.first.samplingRate.toInt();
       int sampleCount = 0;
       await for (final s in reader.readSamples()) {
-        if (sampleCount >= 5000) break;
+        if (sampleCount >= maxSamples) break;
         for (final c in channels) {
           final v = s.values[c.id];
           if (v != null) samplesByChannel[c.id]!.add(v);

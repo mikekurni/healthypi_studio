@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/export_models.dart';
+import '../../shell/studio_settings.dart';
 import '../../services/recording_export_service.dart';
 import '../../services/recording_file_service.dart';
 import '../../shell/screen_frame.dart';
@@ -309,6 +310,13 @@ class RecordingsScreenState extends State<RecordingsScreen> {
   Future<void> _exportPdf() async {
     final exporter = context.read<RecordingExportService>();
     final files = context.read<RecordingFileService>();
+    final settings = context.read<StudioSettings>();
+    final maxSeconds = switch (settings.recordingDurationPreset) {
+      RecordingDurationPreset.manual => 10,
+      RecordingDurationPreset.s10 => 10,
+      RecordingDurationPreset.s30 => 30,
+      RecordingDurationPreset.s60 => 60,
+    };
     final targets =
         files.recordings.where((r) => _selected.contains(r.filePath)).toList();
 
@@ -317,6 +325,7 @@ class RecordingsScreenState extends State<RecordingsScreen> {
       final path = await exporter.exportToPDF(
         inputFilePath: target.filePath,
         outputFileName: '$base.pdf',
+        maxSeconds: maxSeconds,
       );
       if (!mounted) return;
       if (path == null) {
