@@ -80,6 +80,22 @@ double ecgReportSecondsPerColumn(double speedMmPerSec) {
 double ecgReportPageSeconds(double speedMmPerSec) =>
     ecgReportSecondsPerColumn(speedMmPerSec) * kEcgReportColumnCount;
 
+/// Horizontal distance in PDF points for [seconds] at [speedMmPerSec].
+double ecgReportSecondsToPt(double seconds, double speedMmPerSec) =>
+    seconds * speedMmPerSec * kEcgReportMmToPt;
+
+/// Vertical distance in PDF points for [mv] at [gainMmPerMv].
+double ecgReportMvToPt(double mv, double gainMmPerMv) =>
+    mv * gainMmPerMv * kEcgReportMmToPt;
+
+/// Calibration pulse width in PDF points.
+double ecgReportCalibrationWidthPt(double speedMmPerSec) =>
+    ecgReportSecondsToPt(kEcgReportCalibrationSeconds, speedMmPerSec);
+
+/// Calibration pulse height in PDF points.
+double ecgReportCalibrationHeightPt(double gainMmPerMv) =>
+    ecgReportMvToPt(kEcgReportCalibrationMv, gainMmPerMv);
+
 /// Where a lead's samples come from.
 enum EcgLeadSource {
   /// Stored in the recording.

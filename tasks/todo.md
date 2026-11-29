@@ -2,7 +2,7 @@
 
 ## Phase 0: Contract and fixtures
 - [x] Task 0.1: Define report geometry constants and 12-lead map
-- [ ] Task 0.2: Add synthetic fixtures and failing tests
+- [x] Task 0.2: Add synthetic fixtures and failing tests
 
 ## Phase 1: Data preparation
 - [ ] Task 1.1: Read report window with timestamps
