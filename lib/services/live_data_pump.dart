@@ -9,6 +9,7 @@ import '../controllers/channel_controller.dart';
 import '../models/waveform_models.dart';
 import '../theme/hpi_tokens.dart';
 import 'data_parser.dart';
+import 'ecg_leads.dart';
 import 'filter_integration_service.dart';
 import 'recording_data_bridge.dart';
 import 'recording_engine.dart';
@@ -255,12 +256,8 @@ class LiveDataPump extends ChangeNotifier with WidgetsBindingObserver {
   /// Einthoven's law and the Goldberger augmented leads, derived from the two
   /// limb leads the board measures. The third measured channel is V1, so Lead
   /// III has to be computed, never assumed to be on the wire.
-  static Map<String, double> derivedLeads(double leadI, double leadII) => {
-        'lead_iii': leadII - leadI,
-        'avr': -(leadI + leadII) / 2,
-        'avl': leadI - leadII / 2,
-        'avf': leadII - leadI / 2,
-      };
+  static Map<String, double> derivedLeads(double leadI, double leadII) =>
+      deriveLimbLeads(leadI, leadII);
 
   /// The per-channel detail line shown in the gutter: the channel's rate and
   /// unit, which are facts. It used to assert filter corners ('40 Hz LP') that
