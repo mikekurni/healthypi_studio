@@ -25,10 +25,14 @@ class StudioSession extends ChangeNotifier {
   String _sessionId = 'S-001';
   String _subject = '';
   String _protocolNote = '';
+  int? _age;
+  String _gender = '';
 
   String get sessionId => _sessionId;
   String get subject => _subject;
   String get protocolNote => _protocolNote;
+  int? get age => _age;
+  String get gender => _gender;
 
   /// The pill text in the app bar: session id, then subject when one is set.
   String get pillLabel => _subject.isEmpty ? _sessionId : '$_sessionId · $_subject';
@@ -50,6 +54,18 @@ class StudioSession extends ChangeNotifier {
   set protocolNote(String value) {
     if (_protocolNote == value) return;
     _protocolNote = value;
+    notifyListeners();
+  }
+
+  set age(int? value) {
+    if (_age == value) return;
+    _age = value;
+    notifyListeners();
+  }
+
+  set gender(String value) {
+    if (_gender == value) return;
+    _gender = value;
     notifyListeners();
   }
 }

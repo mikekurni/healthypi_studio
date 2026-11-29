@@ -393,6 +393,8 @@ class _SessionCardState extends State<_SessionCard> {
   late final TextEditingController _session;
   late final TextEditingController _subject;
   late final TextEditingController _note;
+  late final TextEditingController _age;
+  late final TextEditingController _gender;
 
   @override
   void initState() {
@@ -401,6 +403,8 @@ class _SessionCardState extends State<_SessionCard> {
     _session = TextEditingController(text: s.sessionId);
     _subject = TextEditingController(text: s.subject);
     _note = TextEditingController(text: s.protocolNote);
+    _age = TextEditingController(text: s.age?.toString() ?? '');
+    _gender = TextEditingController(text: s.gender);
   }
 
   @override
@@ -408,6 +412,8 @@ class _SessionCardState extends State<_SessionCard> {
     _session.dispose();
     _subject.dispose();
     _note.dispose();
+    _age.dispose();
+    _gender.dispose();
     super.dispose();
   }
 
@@ -433,6 +439,18 @@ class _SessionCardState extends State<_SessionCard> {
             hint: 'A12',
             highlight: true,
             onChanged: (v) => session.subject = v,
+          ),
+          _Field(
+            label: 'Age',
+            controller: _age,
+            hint: '61',
+            onChanged: (v) => session.age = int.tryParse(v),
+          ),
+          _Field(
+            label: 'Gender',
+            controller: _gender,
+            hint: 'M/F',
+            onChanged: (v) => session.gender = v,
           ),
           _Field(
             label: 'Protocol note',

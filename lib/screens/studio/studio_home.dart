@@ -263,6 +263,8 @@ class _StudioHomeState extends State<StudioHome> {
       await pump.controller.startRecording(
         subjectMetadata: SubjectMetadata(
           subjectId: session.subject.isNotEmpty ? session.subject : session.sessionId,
+          age: session.age,
+          gender: session.gender.isNotEmpty ? session.gender : null,
         ),
         sessionMetadata: SessionMetadata(
           protocolName: session.protocolNote.isNotEmpty
@@ -358,6 +360,8 @@ class RecordButton extends StatelessWidget {
           await pump.controller.startRecording(
         subjectMetadata: SubjectMetadata(
           subjectId: session.subject.isNotEmpty ? session.subject : session.sessionId,
+          age: session.age,
+          gender: session.gender.isNotEmpty ? session.gender : null,
         ),
         sessionMetadata: SessionMetadata(
           protocolName: session.protocolNote.isNotEmpty
