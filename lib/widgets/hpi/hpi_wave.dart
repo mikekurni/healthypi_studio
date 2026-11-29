@@ -135,6 +135,18 @@ class _TracePainter extends CustomPainter {
       if (viewMode == ViewMode.conventional) {
         canvas.drawLine(Offset(0, size.height / 2),
             Offset(size.width, size.height / 2), grid);
+        // Calibration pulse: 1 mV step at left margin.
+        final pulsePaint = Paint()
+          ..color = color
+          ..strokeWidth = 1.5;
+        final pulseX = 8.0;
+        final pulseH = 20.0 * (gainMmPerMv / 10.0);
+        canvas.drawLine(Offset(pulseX, size.height / 2),
+            Offset(pulseX, size.height / 2 - pulseH), pulsePaint);
+        canvas.drawLine(Offset(pulseX, size.height / 2 - pulseH),
+            Offset(pulseX + 6, size.height / 2 - pulseH), pulsePaint);
+        canvas.drawLine(Offset(pulseX + 6, size.height / 2 - pulseH),
+            Offset(pulseX + 6, size.height / 2), pulsePaint);
       }
     }
 
