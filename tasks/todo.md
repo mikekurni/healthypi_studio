@@ -1,7 +1,7 @@
 # Todo
 
 ## Phase 1: Session metadata UI
-- [ ] Task 1: Add patient/session fields in Settings > Session
+- [x] Task 1: Add patient/session fields in Settings > Session
 
 ## Phase 2: Report layout
 - [x] Task 2: Implement 3x4 lead grid page
@@ -13,4 +13,4 @@
 - [x] Task 6: Update docs
 
 ## Checkpoints
-- [ ] Analyze/tests after each phase
+- [x] Analyze/tests after each phase
