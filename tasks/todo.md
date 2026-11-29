@@ -1,16 +1,17 @@
 # Todo
 
-## Phase 1: Session metadata UI
-- [x] Task 1: Add patient/session fields in Settings > Session
+## Phase 1: Grid and scale
+- [ ] Task 1: Draw 5 mm squares with 1 mm dotted interior
+- [ ] Task 2: Fix waveform scaling to 25 mm/s and 10 mm/mV
 
-## Phase 2: Report layout
-- [x] Task 2: Implement 3x4 lead grid page
-- [x] Task 3: Add header metadata and measurements
-- [x] Task 4: Add footer scale/filters/page numbers
+## Phase 2: Layout
+- [ ] Task 3: Implement 4x3 lead grid
+- [ ] Task 4: Add header metadata and measurements
+- [ ] Task 5: Add footer scale/filters/page numbers
 
-## Phase 3: Integration
-- [x] Task 5: Wire report export to Records
-- [x] Task 6: Update docs
+## Phase 3: Missing leads and multi-page
+- [ ] Task 6: Render missing leads as flat baseline
+- [ ] Task 7: Add multi-page layouts
 
 ## Checkpoints
-- [x] Analyze/tests after each phase
+- [ ] Analyze/tests after each phase
