@@ -110,6 +110,12 @@ class RecordingsScreenState extends State<RecordingsScreen> {
               icon: Icons.folder_open,
               onPressed: _lastExportPath == null ? null : _revealExportFolder,
             ),
+            const SizedBox(width: 8),
+            HpiGhostButton(
+              label: 'Export PDF',
+              icon: Icons.picture_as_pdf,
+              onPressed: _selected.isEmpty ? null : _exportPdf,
+            ),
           ],
         ),
       ),
@@ -298,6 +304,30 @@ class RecordingsScreenState extends State<RecordingsScreen> {
     if (!mounted) return;
     _toast('Exported ${targets.length} '
         '${targets.length == 1 ? "recording" : "recordings"} to CSV');
+  }
+
+  Future<void> _exportPdf() async {
+    final exporter = context.read<RecordingExportService>();
+    final files = context.read<RecordingFileService>();
+    final targets =
+        files.recordings.where((r) => _selected.contains(r.filePath)).toList();
+
+    for (final target in targets) {
+      final base = target.fileName.replaceAll(RegExp(r'\.hpd$'), '');
+      final path = await exporter.exportToPDF(
+        inputFilePath: target.filePath,
+        outputFileName: '$base.pdf',
+      );
+      if (!mounted) return;
+      if (path == null) {
+        _toast(exporter.error ?? 'Export failed');
+        return;
+      }
+      setState(() => _lastExportPath = path);
+    }
+    if (!mounted) return;
+    _toast('Exported ${targets.length} '
+        '${targets.length == 1 ? "recording" : "recordings"} to PDF');
   }
 
   Future<void> _confirmDelete(RecordingFileInfo file) async {
