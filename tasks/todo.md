@@ -17,7 +17,7 @@
 - [x] Task 2.4: Lead labels and Not recorded labels
 
 ## Phase 3: Pages
-- [ ] Task 3.1: 3x4 simultaneous page with rhythm strip
+- [x] Task 3.1: 3x4 simultaneous page with rhythm strip
 - [ ] Task 3.2: 6x1 limb page
 - [ ] Task 3.3: 6x1 chest page
 - [ ] Task 3.4: Summary page
