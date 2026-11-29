@@ -249,6 +249,7 @@ class _StudioHomeState extends State<StudioHome> {
     final pump = context.read<LiveDataPump>();
     final session = context.read<StudioSession>();
     final settings = context.read<StudioSettings>();
+    debugPrint('Recording preset: ${settings.recordingDurationPreset}');
     final maxDuration = switch (settings.recordingDurationPreset) {
       RecordingDurationPreset.manual => null,
       RecordingDurationPreset.s10 => const Duration(seconds: 10),
