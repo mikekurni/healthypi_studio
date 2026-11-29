@@ -265,6 +265,17 @@ class _AcquisitionToolbar extends StatelessWidget {
         const SizedBox(width: 10),
         Container(width: 1, height: 20, color: p.outlineSoft),
         const SizedBox(width: 10),
+        const HpiLabel('View'),
+        const SizedBox(width: 8),
+        HpiSegmented<ViewMode>(
+          segments: const [
+            HpiSegment(value: ViewMode.digital, label: 'Digital'),
+            HpiSegment(value: ViewMode.conventional, label: 'Conventional'),
+          ],
+          value: settings.viewMode,
+          onChanged: (v) => settings.viewMode = v,
+        ),
+        const SizedBox(width: 8),
         // TODO(next feature): on-screen calipers — time/amplitude cursors on a
         // trace with a readout. Needs cursor painting in HpiWaveTrace, pointer
         // handling, snap-to-sample, and a readout widget. ~half a day.
