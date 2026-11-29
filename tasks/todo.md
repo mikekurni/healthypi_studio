@@ -14,7 +14,7 @@
 - [x] Task 2.1: Grid renderer (5 mm solid red, 1 mm red dots)
 - [x] Task 2.2: Trace renderer (exact mm, clip, gap pen lift)
 - [x] Task 2.3: Calibration pulse (1 mV, 200 ms)
-- [ ] Task 2.4: Lead labels and Not recorded labels
+- [x] Task 2.4: Lead labels and Not recorded labels
 
 ## Phase 3: Pages
 - [ ] Task 3.1: 3x4 simultaneous page with rhythm strip
