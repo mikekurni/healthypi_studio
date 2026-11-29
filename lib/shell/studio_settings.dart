@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 /// How dense the time grid behind a trace is drawn.
 enum GridDensityPref { fine, standard, off }
 
+/// Live view mode.
+enum ViewMode { digital, conventional }
+
 /// Mains frequency drives every notch stage on every modality — set once per
 /// region rather than per filter.
 enum MainsFrequency {
@@ -58,6 +61,7 @@ class StudioSettings extends ChangeNotifier {
   GridDensityPref _gridDensity = GridDensityPref.standard;
   double _traceThickness = 1.8;
   bool _reduceMotion = false;
+  ViewMode _viewMode = ViewMode.digital;
 
   // Acquisition
   double _sweepSpeedMmPerSec = 25;
@@ -65,6 +69,8 @@ class StudioSettings extends ChangeNotifier {
   bool _autoStartOnConnect = true;
   MainsFrequency _mains = MainsFrequency.fifty;
   bool _metricUnits = true;
+  double _paperSpeedMmPerSec = 25;
+  double _gainMmPerMv = 10;
 
   // Data & storage
   /// Describes what `RecordingEngine.generateDefaultFilename()` actually
@@ -78,12 +84,15 @@ class StudioSettings extends ChangeNotifier {
   GridDensityPref get gridDensity => _gridDensity;
   double get traceThickness => _traceThickness;
   bool get reduceMotion => _reduceMotion;
+  ViewMode get viewMode => _viewMode;
 
   double get sweepSpeedMmPerSec => _sweepSpeedMmPerSec;
   double get windowSeconds => _windowSeconds;
   bool get autoStartOnConnect => _autoStartOnConnect;
   MainsFrequency get mains => _mains;
   bool get metricUnits => _metricUnits;
+  double get paperSpeedMmPerSec => _paperSpeedMmPerSec;
+  double get gainMmPerMv => _gainMmPerMv;
 
   String get fileNamePattern => _fileNamePattern;
   bool get autoExportAfterRecording => _autoExportAfterRecording;
@@ -120,6 +129,11 @@ class StudioSettings extends ChangeNotifier {
   set mains(MainsFrequency value) => _set(() => _mains = value, _mains == value);
   set metricUnits(bool value) =>
       _set(() => _metricUnits = value, _metricUnits == value);
+  set viewMode(ViewMode value) => _set(() => _viewMode = value, _viewMode == value);
+  set paperSpeedMmPerSec(double value) =>
+      _set(() => _paperSpeedMmPerSec = value, _paperSpeedMmPerSec == value);
+  set gainMmPerMv(double value) =>
+      _set(() => _gainMmPerMv = value, _gainMmPerMv == value);
   set fileNamePattern(String value) =>
       _set(() => _fileNamePattern = value, _fileNamePattern == value);
   set autoExportAfterRecording(bool value) =>
