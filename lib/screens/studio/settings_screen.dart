@@ -336,6 +336,20 @@ class _AcquisitionCard extends StatelessWidget {
             ),
           ),
           HpiSettingRow(
+            title: 'Recording duration',
+            control: HpiSegmented<RecordingDurationPreset>(
+              height: 30,
+              segments: const [
+                HpiSegment(value: RecordingDurationPreset.manual, label: 'Manual'),
+                HpiSegment(value: RecordingDurationPreset.s10, label: '10s'),
+                HpiSegment(value: RecordingDurationPreset.s30, label: '30s'),
+                HpiSegment(value: RecordingDurationPreset.s60, label: '60s'),
+              ],
+              value: settings.recordingDurationPreset,
+              onChanged: (v) => settings.recordingDurationPreset = v,
+            ),
+          ),
+          HpiSettingRow(
             title: 'Mains frequency',
             description: 'Drives every notch filter on every modality',
             control: HpiSegmented<MainsFrequency>(
