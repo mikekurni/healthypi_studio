@@ -2,6 +2,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 import '../models/export_models.dart';
 import '../models/recording_models.dart';
 import 'biosignal_file_reader.dart';
@@ -380,6 +382,65 @@ class RecordingExportService extends ChangeNotifier {
       await exportDir.create(recursive: true);
     }
     return exportDir;
+  }
+
+  /// Export a recording to a paper-like PDF.
+  Future<String?> exportToPDF({
+    required String inputFilePath,
+    String? outputFileName,
+    Directory? outputDirectory,
+  }) async {
+    _isExporting = true;
+    _error = null;
+    _currentOperation = 'Reading recording...';
+    notifyListeners();
+    try {
+      final inputFile = File(inputFilePath);
+      if (!await inputFile.exists()) {
+        throw Exception('Recording file not found: $inputFilePath');
+      }
+      final reader = BiosignalFileReader(inputFile);
+      await reader.open();
+      final metadata = await reader.readHeader();
+      final channels = metadata.channels;
+      if (channels.isEmpty) throw Exception('No channels');
+
+      final exportDir = outputDirectory ??
+          Directory(path.join((await getApplicationDocumentsDirectory()).path,
+              'PortaCardio_Exports'));
+      if (!await exportDir.exists()) await exportDir.create(recursive: true);
+      final name = outputFileName ?? '${path.basenameWithoutExtension(inputFilePath)}.pdf';
+      final outputPath = path.join(exportDir.path, name);
+
+      final doc = pw.Document();
+      doc.addPage(pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        build: (ctx) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Text('PortaStudio ECG Export',
+                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+            pw.SizedBox(height: 8),
+            pw.Text('Source: ${path.basename(inputFilePath)}'),
+            pw.Text('Device: ${metadata.deviceId}'),
+            pw.Text('Duration: ${_formatDuration(metadata.recordingDuration)}'),
+            pw.Text('Channels: ${channels.map((c) => c.id).join(', ')}'),
+            pw.SizedBox(height: 12),
+            pw.Text('Paper-like preview placeholder'),
+          ],
+        ),
+      ));
+      final bytes = await doc.save();
+      await File(outputPath).writeAsBytes(bytes);
+      _isExporting = false;
+      notifyListeners();
+      return outputPath;
+    } catch (e) {
+      _error = e.toString();
+      _isExporting = false;
+      notifyListeners();
+      return null;
+    }
   }
 
   /// Clear error
