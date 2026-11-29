@@ -1,34 +1,32 @@
-# Implementation Plan: Paper-Like PDF Export and Recording Duration Preset
+# Implementation Plan: ECG Report PDF (3x4 Layout)
 
 ## Overview
-Enhance PDF export to render conventional ECG paper (grid + per-lead waveforms including computed leads) and add a recording duration preset with auto-stop.
+Replicate a conventional ECG report PDF with 3x4 lead layout, metadata header, measurements, and footer.
 
 ## Architecture Decisions
-- Keep raw recording unchanged; PDF is display/export only.
-- Add `recordingDurationPreset` to StudioSettings (manual/10/30/60 s).
-- Recording engine auto-stops when preset duration reached.
-- PDF uses first N seconds (preset or 10 s) to limit size.
+- Reuse recording metadata and subject/session metadata for header.
+- Add report template in RecordingExportService.
+- Keep existing per-lead PDF as fallback.
 
 ## Task List
 
-### Phase 1: Recording duration preset
-- [ ] Task 1: Add preset enum and setting.
-- [ ] Task 2: Auto-stop recording at preset duration.
+### Phase 1: Session metadata UI
+- [ ] Task 1: Add patient/session fields in Settings > Session.
 
-### Phase 2: Paper PDF rendering
-- [ ] Task 3: Draw conventional grid in PDF.
-- [ ] Task 4: Plot per-lead waveforms (measured + computed).
-- [ ] Task 5: Add calibration pulse and labels.
+### Phase 2: Report layout
+- [ ] Task 2: Implement 3x4 lead grid page.
+- [ ] Task 3: Add header metadata and measurements.
+- [ ] Task 4: Add footer scale/filters/page numbers.
 
 ### Phase 3: Integration
-- [ ] Task 6: Use preset duration for export length.
-- [ ] Task 7: Update settings UI and docs.
+- [ ] Task 5: Wire report export to Records.
+- [ ] Task 6: Update docs.
 
 ## Risks
 | Risk | Impact | Mitigation |
 |------|--------|------------|
-| Long recordings huge PDF | Medium | Limit to preset/10 s |
-| Auto-stop reliability | Medium | Timer in recording engine |
+| Large layout complexity | High | Reuse grid helper |
+| Measurements accuracy | Medium | Use available HRV/derived values |
 
 ## Open Questions
-- Default preset: 10 s.
+- None.
