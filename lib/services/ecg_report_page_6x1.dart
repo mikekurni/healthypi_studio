@@ -122,6 +122,31 @@ pw.Page ecgReport6x1LimbPage({
       footer: footer,
     );
 
+/// 6x1 page for the six chest leads.
+///
+/// V1 is recorded. V2-V6 keep the grid and a flat baseline, labelled
+/// `Not recorded`.
+pw.Page ecgReport6x1ChestPage({
+  required EcgReportSeries series,
+  required pw.Font font,
+  required double speedMmPerSec,
+  required double gainMmPerMv,
+  double pageStartSeconds = 0,
+  pw.Widget? header,
+  pw.Widget? footer,
+}) =>
+    ecgReport6x1Page(
+      series: series,
+      font: font,
+      speedMmPerSec: speedMmPerSec,
+      gainMmPerMv: gainMmPerMv,
+      leads: kEcgReportChestLeads,
+      title: '6x1 Chest Leads ECG Report',
+      pageStartSeconds: pageStartSeconds,
+      header: header,
+      footer: footer,
+    );
+
 pw.Widget _defaultHeader(pw.Font font, String title) => pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [

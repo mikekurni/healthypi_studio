@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:healthypi_studio/models/recording_models.dart';
+import 'package:healthypi_studio/services/ecg_report_labels.dart';
 import 'package:healthypi_studio/services/ecg_report_layout.dart';
 import 'package:healthypi_studio/services/ecg_report_page_6x1.dart';
 import 'package:healthypi_studio/services/ecg_report_reader.dart';
@@ -80,6 +81,51 @@ void main() {
     );
     final doc = pw.Document();
     doc.addPage(ecgReport6x1LimbPage(
+      series: series(),
+      font: font,
+      speedMmPerSec: 25,
+      gainMmPerMv: 10,
+    ));
+
+    final bytes = await doc.save();
+    expect(bytes.length, greaterThan(0));
+  });
+
+  test('6x1 chest layout has V1 real and V2-V6 flat and labelled', () {
+    final cells = ecgReport6x1Cells(
+      leads: kEcgReportChestLeads,
+      pageStartSeconds: 0,
+      speedMmPerSec: 25,
+    );
+    final report = series();
+
+    expect(cells.map((cell) => cell.lead), [
+      EcgLead.v1,
+      EcgLead.v2,
+      EcgLead.v3,
+      EcgLead.v4,
+      EcgLead.v5,
+      EcgLead.v6,
+    ]);
+    expect(report.lead(EcgLead.v1).available, isTrue);
+    for (final lead in kEcgReportChestLeads.skip(1)) {
+      expect(report.lead(lead).available, isFalse);
+      expect(
+        ecgReportLeadLabelText(
+          lead,
+          available: report.lead(lead).available,
+        ),
+        contains('Not recorded'),
+      );
+    }
+  });
+
+  test('6x1 chest page builds and saves', () async {
+    final font = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/JetBrainsMono-Regular.ttf'),
+    );
+    final doc = pw.Document();
+    doc.addPage(ecgReport6x1ChestPage(
       series: series(),
       font: font,
       speedMmPerSec: 25,
