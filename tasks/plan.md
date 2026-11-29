@@ -316,3 +316,6 @@ Footer:
 - [x] Add heart-rate measurement from R peaks.
 - [x] Track firmware AAMI interpretation and full ECG measurements in the backlog.
 - [x] Update tracked and internal docs.
+- [x] Add bold red column dividers.
+- [x] Cascade the ECG filter chain and keep recordings raw.
+- [x] Apply the ECG filter chain to the PDF and label it in the footer.

@@ -51,3 +51,6 @@
 - [x] Add heart-rate measurement
 - [x] Add firmware AI and option C backlog
 - [x] Update docs
+- [x] Add bold red column dividers
+- [x] Cascade filters and keep recordings raw
+- [x] Apply ECG filter to the PDF and footer
