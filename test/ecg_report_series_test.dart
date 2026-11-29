@@ -132,4 +132,18 @@ void main() {
     expect(series.lead(EcgLead.iii).samplesMv[1], 3);
     expect(series.lead(EcgLead.iii).samplesMv[2].isNaN, isTrue);
   });
+
+  test('series exposes detected gaps', () {
+    final series = buildEcgReportSeries(window(
+      timesSeconds: const [0, 0.002, 0.004, 0.106, 0.108],
+      samplesByChannel: {
+        'ecg1': [1, 2, 3, 4, 5],
+        'ecg2': [1, 2, 3, 4, 5],
+        'ecg3': [0.1, 0.2, 0.3, 0.4, 0.5],
+      },
+    ));
+
+    expect(series.gapScan.hasGaps, isTrue);
+    expect(series.gapScan.gaps.single.missingSeconds, closeTo(0.1, 1e-12));
+  });
 }

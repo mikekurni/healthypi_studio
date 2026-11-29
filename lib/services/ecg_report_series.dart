@@ -1,4 +1,5 @@
 import 'ecg_leads.dart';
+import 'ecg_report_gaps.dart';
 import 'ecg_report_layout.dart';
 import 'ecg_report_reader.dart';
 
@@ -26,10 +27,12 @@ class EcgReportSeries {
   const EcgReportSeries({
     required this.timesSeconds,
     required this.leads,
+    required this.gapScan,
   });
 
   final List<double> timesSeconds;
   final Map<EcgLead, EcgReportLeadSeries> leads;
+  final EcgReportGapScan gapScan;
 
   EcgReportLeadSeries lead(EcgLead lead) => leads[lead]!;
 
@@ -69,7 +72,11 @@ EcgReportSeries buildEcgReportSeries(EcgReportWindow window) {
     );
   }
 
-  return EcgReportSeries(timesSeconds: window.timesSeconds, leads: leads);
+  return EcgReportSeries(
+    timesSeconds: window.timesSeconds,
+    leads: leads,
+    gapScan: detectEcgReportGaps(window.timesSeconds),
+  );
 }
 
 List<double> _aligned(List<double>? source, int count) {

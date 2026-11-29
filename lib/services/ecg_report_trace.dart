@@ -1,3 +1,4 @@
+import 'ecg_report_gaps.dart';
 import 'ecg_report_layout.dart';
 
 /// One mapped point in PDF coordinates.
@@ -46,8 +47,8 @@ EcgReportTrace buildEcgReportTrace({
     return const EcgReportTrace(segments: [], clipped: false);
   }
 
-  final medianDelta = _medianPositiveDelta(timesSeconds);
-  final gapThreshold = medianDelta * gapFactor;
+  final gapScan = detectEcgReportGaps(timesSeconds, gapFactor: gapFactor);
+  final gapEnds = gapScan.gaps.map((gap) => gap.endIndex).toSet();
   final segments = <List<EcgReportPoint>>[];
   var current = <EcgReportPoint>[];
   var clipped = false;
@@ -63,9 +64,7 @@ EcgReportTrace buildEcgReportTrace({
       continue;
     }
 
-    if (i > 0 &&
-        medianDelta > 0 &&
-        time - timesSeconds[i - 1] > gapThreshold) {
+    if (gapEnds.contains(i)) {
       if (current.isNotEmpty) {
         segments.add(current);
         current = <EcgReportPoint>[];
@@ -95,15 +94,4 @@ EcgReportTrace flatEcgReportTrace({
     ],
     clipped: false,
   );
-}
-
-double _medianPositiveDelta(List<double> timesSeconds) {
-  final deltas = <double>[];
-  for (var i = 1; i < timesSeconds.length; i++) {
-    final delta = timesSeconds[i] - timesSeconds[i - 1];
-    if (delta > 0 && delta.isFinite) deltas.add(delta);
-  }
-  if (deltas.isEmpty) return 0;
-  deltas.sort();
-  return deltas[deltas.length ~/ 2];
 }
