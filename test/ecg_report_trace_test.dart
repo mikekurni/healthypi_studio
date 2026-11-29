@@ -15,8 +15,8 @@ void main() {
       speedMmPerSec: 25,
       gainMmPerMv: 10,
       baselinePt: 100,
-      topPt: 0,
-      bottomPt: 200,
+      bottomPt: 0,
+      topPt: 200,
     );
 
     final ys = trace.segments.expand((segment) => segment).map((p) => p.yPt);
@@ -34,8 +34,8 @@ void main() {
       speedMmPerSec: 25,
       gainMmPerMv: 10,
       baselinePt: 100,
-      topPt: 0,
-      bottomPt: 200,
+      bottomPt: 0,
+      topPt: 200,
     );
 
     final points = trace.segments.single;
@@ -43,6 +43,41 @@ void main() {
 
     expect(widthPt, closeTo(70.86625, 1e-6));
     expect(widthPt / kEcgReportMmToPt, closeTo(25, 1e-6));
+  });
+
+  test('positive voltage moves up in PDF coordinates', () {
+    final trace = buildEcgReportTrace(
+      samplesMv: const [0, 0.5],
+      timesSeconds: const [0, 0.002],
+      speedMmPerSec: 25,
+      gainMmPerMv: 10,
+      baselinePt: 100,
+      bottomPt: 0,
+      topPt: 200,
+    );
+
+    final points = trace.segments.single;
+    expect(points.last.yPt, greaterThan(points.first.yPt));
+    expect(points.last.yPt - points.first.yPt, closeTo(14.17325, 1e-6));
+  });
+
+  test('cell trace uses only the window and starts at x zero', () {
+    final trace = buildEcgReportCellTrace(
+      samplesMv: const [1, 2, 3, 4],
+      timesSeconds: const [0, 0.1, 0.2, 0.3],
+      startSeconds: 0.1,
+      endSeconds: 0.3,
+      speedMmPerSec: 25,
+      gainMmPerMv: 10,
+      baselinePt: 100,
+      bottomPt: 0,
+      topPt: 200,
+    );
+
+    final points = trace.segments.single;
+    expect(points.length, 2);
+    expect(points.first.xPt, 0);
+    expect(points.last.xPt, closeTo(ecgReportSecondsToPt(0.1, 25), 1e-9));
   });
 
   test('calibration pulse is 1 mV tall and 200 ms wide', () {
@@ -63,8 +98,8 @@ void main() {
       speedMmPerSec: 25,
       gainMmPerMv: 10,
       baselinePt: 100,
-      topPt: 40,
-      bottomPt: 160,
+      bottomPt: 40,
+      topPt: 160,
     );
 
     expect(trace.clipped, isTrue);
@@ -83,8 +118,8 @@ void main() {
       speedMmPerSec: 25,
       gainMmPerMv: 10,
       baselinePt: 100,
-      topPt: 0,
-      bottomPt: 200,
+      bottomPt: 0,
+      topPt: 200,
     );
 
     expect(trace.segments.length, 2);
@@ -104,8 +139,8 @@ void main() {
       speedMmPerSec: 25,
       gainMmPerMv: 10,
       baselinePt: 100,
-      topPt: 0,
-      bottomPt: 200,
+      bottomPt: 0,
+      topPt: 200,
     );
 
     expect(trace.segments.length, 1);

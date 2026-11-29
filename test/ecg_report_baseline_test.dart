@@ -52,8 +52,8 @@ void main() {
       gainMmPerMv: 10,
     );
 
-    expect(baselinePt, closeTo(114.17325, 1e-6));
-    final medianY = baselinePt - ecgReportMvToPt(0.5, 10);
+    expect(baselinePt, closeTo(85.82675, 1e-6));
+    final medianY = baselinePt + ecgReportMvToPt(0.5, 10);
     expect(medianY, closeTo(100, 1e-6));
   });
 }

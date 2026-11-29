@@ -26,20 +26,20 @@ class EcgReportTrace {
 
 /// Maps mV samples and timestamps to PDF points for one lead cell.
 ///
-/// [topPt] and [bottomPt] are the cell bounds. The trace is clamped to them so
-/// one lead cannot draw into the next row.
+/// PDF y increases upward. [bottomPt] and [topPt] are the cell bounds; the
+/// trace is clamped to them so one lead cannot draw into the next row.
 EcgReportTrace buildEcgReportTrace({
   required List<double> samplesMv,
   required List<double> timesSeconds,
   required double speedMmPerSec,
   required double gainMmPerMv,
   required double baselinePt,
-  required double topPt,
   required double bottomPt,
+  required double topPt,
   double gapFactor = 2,
 }) {
   assert(samplesMv.length == timesSeconds.length);
-  assert(topPt <= bottomPt);
+  assert(bottomPt <= topPt);
   assert(speedMmPerSec > 0);
   assert(gainMmPerMv > 0);
 
@@ -72,14 +72,55 @@ EcgReportTrace buildEcgReportTrace({
     }
 
     final x = ecgReportSecondsToPt(time, speedMmPerSec);
-    final rawY = baselinePt - ecgReportMvToPt(sample, gainMmPerMv);
-    final y = rawY.clamp(topPt, bottomPt).toDouble();
+    final rawY = baselinePt + ecgReportMvToPt(sample, gainMmPerMv);
+    final y = rawY.clamp(bottomPt, topPt).toDouble();
     if (y != rawY) clipped = true;
     current.add(EcgReportPoint(x, y));
   }
 
   if (current.isNotEmpty) segments.add(current);
   return EcgReportTrace(segments: segments, clipped: clipped);
+}
+
+/// Builds one cell trace, using only samples inside [startSeconds, endSeconds).
+///
+/// Cell time starts at zero, so the first sample maps to the cell's left edge.
+EcgReportTrace buildEcgReportCellTrace({
+  required List<double> samplesMv,
+  required List<double> timesSeconds,
+  required double startSeconds,
+  required double endSeconds,
+  required double speedMmPerSec,
+  required double gainMmPerMv,
+  required double baselinePt,
+  required double bottomPt,
+  required double topPt,
+  double gapFactor = 2,
+}) {
+  assert(endSeconds >= startSeconds);
+  final count = samplesMv.length < timesSeconds.length
+      ? samplesMv.length
+      : timesSeconds.length;
+  final cellSamples = <double>[];
+  final cellTimes = <double>[];
+
+  for (var i = 0; i < count; i++) {
+    final time = timesSeconds[i];
+    if (time < startSeconds || time >= endSeconds) continue;
+    cellSamples.add(samplesMv[i]);
+    cellTimes.add(time - startSeconds);
+  }
+
+  return buildEcgReportTrace(
+    samplesMv: cellSamples,
+    timesSeconds: cellTimes,
+    speedMmPerSec: speedMmPerSec,
+    gainMmPerMv: gainMmPerMv,
+    baselinePt: baselinePt,
+    bottomPt: bottomPt,
+    topPt: topPt,
+    gapFactor: gapFactor,
+  );
 }
 
 /// Flat baseline for a lead that was not recorded.

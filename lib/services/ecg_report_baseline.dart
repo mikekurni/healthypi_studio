@@ -41,4 +41,4 @@ double ecgReportBaselinePt({
   required double baselineMv,
   required double gainMmPerMv,
 }) =>
-    cellCenterPt + ecgReportMvToPt(baselineMv, gainMmPerMv);
+    cellCenterPt - ecgReportMvToPt(baselineMv, gainMmPerMv);
