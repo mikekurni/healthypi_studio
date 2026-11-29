@@ -482,6 +482,7 @@ class ChannelController extends ChangeNotifier {
   Future<void> startRecording({
     SubjectMetadata? subjectMetadata,
     SessionMetadata? sessionMetadata,
+    Duration? maxDuration,
   }) async {
     _recordingStartTime = DateTime.now();
     _totalSamplesRecorded = 0;
@@ -519,6 +520,7 @@ class ChannelController extends ChangeNotifier {
           channels: channelInfoList,
           subjectMetadata: subjectMetadata,
           sessionMetadata: sessionMetadata,
+          maxDuration: maxDuration,
         );
 
         await _recordingEngine.startRecording(config);

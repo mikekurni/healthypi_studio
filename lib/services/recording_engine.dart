@@ -36,6 +36,7 @@ class RecordingEngine extends ChangeNotifier {
 
   // Auto-save tracking
   Timer? _autoSaveTimer;
+  Timer? _durationTimer;
 
   // Event markers
   final List<EventMarker> _events = [];
@@ -131,6 +132,12 @@ class RecordingEngine extends ChangeNotifier {
         _emitStatus();
       });
 
+      if (config.maxDuration != null) {
+        _durationTimer = Timer(config.maxDuration!, () {
+          stopRecording();
+        });
+      }
+
       _emitStatus();
       notifyListeners();
     } catch (e, st) {
@@ -199,6 +206,8 @@ class RecordingEngine extends ChangeNotifier {
     try {
       _autoSaveTimer?.cancel();
       _autoSaveTimer = null;
+      _durationTimer?.cancel();
+      _durationTimer = null;
 
       // Finalize and close file
       if (_fileWriter != null) {

@@ -248,6 +248,13 @@ class _StudioHomeState extends State<StudioHome> {
     final engine = context.read<RecordingEngine>();
     final pump = context.read<LiveDataPump>();
     final session = context.read<StudioSession>();
+    final settings = context.read<StudioSettings>();
+    final maxDuration = switch (settings.recordingDurationPreset) {
+      RecordingDurationPreset.manual => null,
+      RecordingDurationPreset.s10 => const Duration(seconds: 10),
+      RecordingDurationPreset.s30 => const Duration(seconds: 30),
+      RecordingDurationPreset.s60 => const Duration(seconds: 60),
+    };
     if (engine.state == RecordingState.recording ||
         engine.state == RecordingState.paused) {
       await stopRecordingAndExport(context);
@@ -264,6 +271,7 @@ class _StudioHomeState extends State<StudioHome> {
           operator: null,
           notes: 'Session ${session.sessionId}',
         ),
+        maxDuration: maxDuration,
       );
     }
   }
