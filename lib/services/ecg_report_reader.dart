@@ -2,6 +2,7 @@ import 'dart:io';
 
 import '../models/recording_models.dart';
 import 'biosignal_file_reader.dart';
+import 'ecg_report_timestamps.dart';
 
 /// Samples read from a recording for the ECG report window.
 ///
@@ -13,12 +14,17 @@ class EcgReportWindow {
     required this.channels,
     required this.timesSeconds,
     required this.samplesByChannel,
+    this.repairedTimestampCount = 0,
   });
 
   final RecordingMetadata metadata;
   final List<ChannelInfo> channels;
   final List<double> timesSeconds;
   final Map<String, List<double>> samplesByChannel;
+
+  /// Samples whose timestamp had to be rebuilt because an older recording
+  /// stamped a whole flush batch with one time.
+  final int repairedTimestampCount;
 
   int get sampleCount => timesSeconds.length;
 
@@ -51,7 +57,7 @@ Future<EcgReportWindow> readEcgReportWindow({
     final samplesByChannel = <String, List<double>>{
       for (final channel in metadata.channels) channel.id: <double>[],
     };
-    final timesSeconds = <double>[];
+    final rawTimesSeconds = <double>[];
     int? firstMicros;
 
     await for (final sample in reader.readSamples()) {
@@ -61,7 +67,7 @@ Future<EcgReportWindow> readEcgReportWindow({
         break;
       }
 
-      timesSeconds.add(elapsedMicros / Duration.microsecondsPerSecond);
+      rawTimesSeconds.add(elapsedMicros / Duration.microsecondsPerSecond);
       for (final channel in metadata.channels) {
         samplesByChannel[channel.id]!.add(
           sample.values[channel.id] ?? double.nan,
@@ -69,13 +75,34 @@ Future<EcgReportWindow> readEcgReportWindow({
       }
     }
 
+    final repaired = repairEcgReportTimestamps(
+      timesSeconds: rawTimesSeconds,
+      sampleRateHz: _reportSampleRate(metadata.channels),
+    );
+
     return EcgReportWindow(
       metadata: metadata,
       channels: metadata.channels,
-      timesSeconds: timesSeconds,
+      timesSeconds: repaired.timesSeconds,
       samplesByChannel: samplesByChannel,
+      repairedTimestampCount: repaired.repairedSamples,
     );
   } finally {
     await reader.close();
   }
+}
+
+
+double _reportSampleRate(List<ChannelInfo> channels) {
+  for (final id in ['ecg1', 'ecg2', 'ecg3']) {
+    for (final channel in channels) {
+      if (channel.id == id && channel.samplingRate > 0) {
+        return channel.samplingRate;
+      }
+    }
+  }
+  for (final channel in channels) {
+    if (channel.samplingRate > 0) return channel.samplingRate;
+  }
+  return 500;
 }

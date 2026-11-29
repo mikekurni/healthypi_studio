@@ -123,4 +123,25 @@ void main() {
     expect(window.samplesByChannel['ecg1'], isEmpty);
     expect(window.metadata.deviceId, 'HealthyPi 6');
   });
+
+  test('batched timestamps are repaired on read', () async {
+    final file = await write([
+      sample(0, 0, {'ecg1': 0, 'ecg2': 0}),
+      sample(1, 0, {'ecg1': 0, 'ecg2': 0}),
+      sample(2, 0, {'ecg1': 0, 'ecg2': 0}),
+      sample(3, 100000, {'ecg1': 0, 'ecg2': 0}),
+      sample(4, 100000, {'ecg1': 0, 'ecg2': 0}),
+    ]);
+
+    final window = await readEcgReportWindow(file: file);
+
+    expect(window.repairedTimestampCount, greaterThan(0));
+    expect(window.timesSeconds[1], closeTo(0.002, 1e-9));
+    expect(window.timesSeconds[2], closeTo(0.004, 1e-9));
+    expect(window.timesSeconds[3], closeTo(0.1, 1e-9));
+    expect(window.timesSeconds[4], closeTo(0.102, 1e-9));
+    for (var i = 1; i < window.timesSeconds.length; i++) {
+      expect(window.timesSeconds[i], greaterThan(window.timesSeconds[i - 1]));
+    }
+  });
 }
