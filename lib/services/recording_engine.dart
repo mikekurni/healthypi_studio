@@ -132,8 +132,8 @@ class RecordingEngine extends ChangeNotifier {
         _emitStatus();
       });
 
+      debugPrint('⏱️ Auto-stop maxDuration: ${config.maxDuration}');
       if (config.maxDuration != null) {
-        debugPrint('⏱️ Auto-stop scheduled in ${config.maxDuration}');
         _durationTimer = Timer(config.maxDuration!, () {
           debugPrint('⏱️ Auto-stop firing');
           unawaited(stopRecording());
