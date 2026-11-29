@@ -367,6 +367,12 @@ class RecordButton extends StatelessWidget {
           operator: null,
           notes: 'Session ${session.sessionId}',
         ),
+        maxDuration: switch (context.read<StudioSettings>().recordingDurationPreset) {
+          RecordingDurationPreset.manual => null,
+          RecordingDurationPreset.s10 => const Duration(seconds: 10),
+          RecordingDurationPreset.s30 => const Duration(seconds: 30),
+          RecordingDurationPreset.s60 => const Duration(seconds: 60),
+        },
       );
         }
       },
