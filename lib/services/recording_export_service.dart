@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
@@ -406,6 +407,9 @@ class RecordingExportService extends ChangeNotifier {
       final channels = metadata.channels;
       if (channels.isEmpty) throw Exception('No channels');
 
+      final font = pw.Font.ttf(
+          await rootBundle.load('assets/fonts/JetBrainsMono-Regular.ttf'));
+
       final exportDir = outputDirectory ??
           Directory(path.join((await getApplicationDocumentsDirectory()).path,
               'PortaCardio_Exports'));
@@ -535,8 +539,8 @@ class RecordingExportService extends ChangeNotifier {
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
                     pw.Text('Lead $leadId',
-                        style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
-                    pw.Text('PortaStudio ECG Export'),
+                        style: pw.TextStyle(font: font, fontSize: 14, fontWeight: pw.FontWeight.bold)),
+                    pw.Text('PortaStudio ECG Export', style: pw.TextStyle(font: font)),
                   ],
                 ),
               ),
