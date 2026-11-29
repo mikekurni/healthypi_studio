@@ -272,7 +272,7 @@ Footer:
 
 - [x] Task 5.1: Wire the report pack into Records export.
   - Keep the per-lead export as a fallback.
-- [ ] Task 5.2: Golden PDF checks.
+- [x] Task 5.2: Golden PDF checks.
   - Page count, page size, title text, lead labels, `Not recorded` labels,
     footer text.
 - [ ] Task 5.3: Run `flutter analyze --no-fatal-infos` and `flutter test`.
