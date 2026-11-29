@@ -11,7 +11,7 @@
 - [x] Task 1.4: Compute per-cell median baseline
 
 ## Phase 2: Renderers
-- [ ] Task 2.1: Grid renderer (5 mm solid red, 1 mm red dots)
+- [x] Task 2.1: Grid renderer (5 mm solid red, 1 mm red dots)
 - [ ] Task 2.2: Trace renderer (exact mm, clip, gap pen lift)
 - [ ] Task 2.3: Calibration pulse (1 mV, 200 ms)
 - [ ] Task 2.4: Lead labels and Not recorded labels
