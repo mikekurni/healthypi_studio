@@ -146,4 +146,24 @@ void main() {
     expect(series.gapScan.hasGaps, isTrue);
     expect(series.gapScan.gaps.single.missingSeconds, closeTo(0.1, 1e-12));
   });
+
+  test('series computes a per-cell median baseline', () {
+    final series = buildEcgReportSeries(window(
+      timesSeconds: const [0, 0.002, 0.004, 0.006],
+      samplesByChannel: {
+        'ecg1': [1, 1, 1, 100],
+        'ecg2': [0, 0, 0, 0],
+        'ecg3': [0, 0, 0, 0],
+      },
+    ));
+
+    expect(
+      series.baselineMv(EcgLead.i, startSeconds: 0, endSeconds: 0.008),
+      1,
+    );
+    expect(
+      series.baselineMv(EcgLead.i, startSeconds: 0.004, endSeconds: 0.008),
+      50.5,
+    );
+  });
 }

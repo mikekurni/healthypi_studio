@@ -8,7 +8,7 @@
 - [x] Task 1.1: Read report window with timestamps
 - [x] Task 1.2: Build per-lead series and availability map
 - [x] Task 1.3: Detect gaps
-- [ ] Task 1.4: Compute per-cell median baseline
+- [x] Task 1.4: Compute per-cell median baseline
 
 ## Phase 2: Renderers
 - [ ] Task 2.1: Grid renderer (5 mm solid red, 1 mm red dots)

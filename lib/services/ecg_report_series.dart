@@ -1,4 +1,5 @@
 import 'ecg_leads.dart';
+import 'ecg_report_baseline.dart';
 import 'ecg_report_gaps.dart';
 import 'ecg_report_layout.dart';
 import 'ecg_report_reader.dart';
@@ -35,6 +36,19 @@ class EcgReportSeries {
   final EcgReportGapScan gapScan;
 
   EcgReportLeadSeries lead(EcgLead lead) => leads[lead]!;
+
+  /// Median baseline in mV for [lead] inside one cell's time window.
+  double baselineMv(
+    EcgLead lead, {
+    required double startSeconds,
+    required double endSeconds,
+  }) =>
+      ecgReportCellBaselineMv(
+        samplesMv: this.lead(lead).samplesMv,
+        timesSeconds: timesSeconds,
+        startSeconds: startSeconds,
+        endSeconds: endSeconds,
+      );
 
   Iterable<EcgLead> get missingLeads =>
       leads.values.where((series) => !series.available).map((series) => series.lead);
