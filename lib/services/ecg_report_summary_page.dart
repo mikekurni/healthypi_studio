@@ -25,6 +25,7 @@ class EcgReportSummary {
     required this.paperSpeedMmPerSec,
     required this.gainMmPerMv,
     this.filterDescription = 'None',
+    this.interpretation = '',
     this.comments = '',
     required this.recordedLeads,
     required this.missingLeads,
@@ -34,8 +35,8 @@ class EcgReportSummary {
   factory EcgReportSummary.fromSeries({
     required EcgReportSeries series,
     required EcgReportWindow window,
-    required String patientName,
-    required String patientId,
+    String? patientName,
+    String? patientId,
     int? age,
     String? gender,
     String? height,
@@ -44,36 +45,41 @@ class EcgReportSummary {
     required double paperSpeedMmPerSec,
     required double gainMmPerMv,
     String filterDescription = 'None',
-    String comments = '',
-  }) =>
-      EcgReportSummary(
-        patientName: patientName,
-        patientId: patientId,
-        age: age,
-        gender: gender,
-        height: height,
-        weight: weight,
-        recordedAt: window.metadata.createdAt,
-        deviceName: window.metadata.deviceName.isNotEmpty
-            ? window.metadata.deviceName
-            : window.metadata.deviceId,
-        location: location,
-        recordingDurationSeconds:
-            window.metadata.recordingDuration.inMicroseconds / 1e6,
-        recordingTotalSamples: window.metadata.totalSamples,
-        reportWindowSeconds: window.windowSeconds,
-        reportWindowSamples: window.sampleCount,
-        sampleRate: window.sampleRate,
-        paperSpeedMmPerSec: paperSpeedMmPerSec,
-        gainMmPerMv: gainMmPerMv,
-        filterDescription: filterDescription,
-        comments: comments,
-        recordedLeads: series.leads.values
-            .where((lead) => lead.available)
-            .map((lead) => lead.lead)
-            .toList(),
-        missingLeads: series.missingLeads.toList(),
-      );
+    String? interpretation,
+    String? comments,
+  }) {
+    final tags = window.metadata.sessionMetadata?.customTags ?? const {};
+    final subject = window.metadata.subjectMetadata;
+    return EcgReportSummary(
+      patientName: patientName ?? tags['patientName'] ?? '',
+      patientId: patientId ?? tags['patientId'] ?? subject?.subjectId ?? '',
+      age: age ?? subject?.age,
+      gender: gender ?? subject?.gender,
+      height: height ?? tags['height'] ?? '',
+      weight: weight ?? tags['weight'] ?? '',
+      recordedAt: window.metadata.createdAt,
+      deviceName: window.metadata.deviceName.isNotEmpty
+          ? window.metadata.deviceName
+          : window.metadata.deviceId,
+      location: location ?? window.metadata.sessionMetadata?.location ?? '',
+      recordingDurationSeconds:
+          window.metadata.recordingDuration.inMicroseconds / 1e6,
+      recordingTotalSamples: window.metadata.totalSamples,
+      reportWindowSeconds: window.windowSeconds,
+      reportWindowSamples: window.sampleCount,
+      sampleRate: window.sampleRate,
+      paperSpeedMmPerSec: paperSpeedMmPerSec,
+      gainMmPerMv: gainMmPerMv,
+      filterDescription: filterDescription,
+      interpretation: interpretation ?? tags['interpretation'] ?? '',
+      comments: comments ?? tags['comments'] ?? '',
+      recordedLeads: series.leads.values
+          .where((lead) => lead.available)
+          .map((lead) => lead.lead)
+          .toList(),
+      missingLeads: series.missingLeads.toList(),
+    );
+  }
 
   final String patientName;
   final String patientId;
@@ -95,6 +101,7 @@ class EcgReportSummary {
   final double paperSpeedMmPerSec;
   final double gainMmPerMv;
   final String filterDescription;
+  final String interpretation;
   final String comments;
 
   final List<EcgLead> recordedLeads;
@@ -220,6 +227,15 @@ List<EcgReportSummarySection> ecgReportSummarySections(
           EcgReportSummaryRow(
             label: 'Filter',
             value: _value(summary.filterDescription),
+          ),
+        ],
+      ),
+      EcgReportSummarySection(
+        title: 'Interpretation',
+        rows: [
+          EcgReportSummaryRow(
+            label: 'Notes',
+            value: _value(summary.interpretation),
           ),
         ],
       ),

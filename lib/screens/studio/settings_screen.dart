@@ -391,29 +391,47 @@ class _SessionCard extends StatefulWidget {
 
 class _SessionCardState extends State<_SessionCard> {
   late final TextEditingController _session;
-  late final TextEditingController _subject;
+  late final TextEditingController _patientName;
+  late final TextEditingController _patientId;
   late final TextEditingController _note;
   late final TextEditingController _age;
   late final TextEditingController _gender;
+  late final TextEditingController _height;
+  late final TextEditingController _weight;
+  late final TextEditingController _location;
+  late final TextEditingController _comments;
+  late final TextEditingController _interpretation;
 
   @override
   void initState() {
     super.initState();
     final s = context.read<StudioSession>();
     _session = TextEditingController(text: s.sessionId);
-    _subject = TextEditingController(text: s.subject);
+    _patientName = TextEditingController(text: s.patientName);
+    _patientId = TextEditingController(text: s.patientId);
     _note = TextEditingController(text: s.protocolNote);
     _age = TextEditingController(text: s.age?.toString() ?? '');
     _gender = TextEditingController(text: s.gender);
+    _height = TextEditingController(text: s.height);
+    _weight = TextEditingController(text: s.weight);
+    _location = TextEditingController(text: s.location);
+    _comments = TextEditingController(text: s.comments);
+    _interpretation = TextEditingController(text: s.interpretation);
   }
 
   @override
   void dispose() {
     _session.dispose();
-    _subject.dispose();
+    _patientName.dispose();
+    _patientId.dispose();
     _note.dispose();
     _age.dispose();
     _gender.dispose();
+    _height.dispose();
+    _weight.dispose();
+    _location.dispose();
+    _comments.dispose();
+    _interpretation.dispose();
     super.dispose();
   }
 
@@ -434,11 +452,17 @@ class _SessionCardState extends State<_SessionCard> {
             onChanged: (v) => session.sessionId = v,
           ),
           _Field(
-            label: 'Subject',
-            controller: _subject,
-            hint: 'A12',
+            label: 'Patient name',
+            controller: _patientName,
+            hint: 'Willy McKee',
             highlight: true,
-            onChanged: (v) => session.subject = v,
+            onChanged: (v) => session.patientName = v,
+          ),
+          _Field(
+            label: 'Patient ID',
+            controller: _patientId,
+            hint: '123123',
+            onChanged: (v) => session.patientId = v,
           ),
           _Field(
             label: 'Age',
@@ -453,6 +477,38 @@ class _SessionCardState extends State<_SessionCard> {
             onChanged: (v) => session.gender = v,
           ),
           _Field(
+            label: 'Height',
+            controller: _height,
+            hint: '6 ft 3 in',
+            onChanged: (v) => session.height = v,
+          ),
+          _Field(
+            label: 'Weight',
+            controller: _weight,
+            hint: '223 lbs',
+            onChanged: (v) => session.weight = v,
+          ),
+          _Field(
+            label: 'Location',
+            controller: _location,
+            hint: 'Room 2',
+            onChanged: (v) => session.location = v,
+          ),
+          _Field(
+            label: 'Comments',
+            controller: _comments,
+            hint: 'Resting supine. No symptoms reported.',
+            lines: 3,
+            onChanged: (v) => session.comments = v,
+          ),
+          _Field(
+            label: 'Interpretation',
+            controller: _interpretation,
+            hint: 'Clinician interpretation',
+            lines: 3,
+            onChanged: (v) => session.interpretation = v,
+          ),
+          _Field(
             label: 'Protocol note',
             controller: _note,
             hint: 'Resting baseline, 5 min supine',
@@ -462,7 +518,7 @@ class _SessionCardState extends State<_SessionCard> {
           HpiNote('Stamped into every recording and export header. Never leaves '
               'this machine.'),
           HpiNote(
-            'Shown as the pill in the top bar so the current subject is visible '
+            'Shown as the pill in the top bar so the current patient is visible '
             'from any screen.',
             color: p.textFaint,
           ),

@@ -188,11 +188,12 @@ value is measured. Use `--` or omit the row.
 
 Header blocks, left to right:
 
-1. Patient Details: Name, ID, Gender, Date of Birth or Age, Height, Weight.
+1. Patient Details: Patient name, Patient ID, Gender, Date of Birth or Age,
+   Height, Weight.
 2. Recording Details: Recorded, Device, Location.
 3. Measurements: only measured values; otherwise `--`.
-4. Interpretation: user-entered text, blank by default.
-5. Comments: user-entered text.
+4. Interpretation: separate user-entered text, blank by default.
+5. Comments: separate user-entered text, blank by default.
 
 Footer:
 
@@ -261,10 +262,12 @@ Footer:
 
 ### Phase 4: Metadata and Settings
 
-- [ ] Task 4.1: Extend `StudioSession` with height, weight, location, comments.
-  - Keep existing subject, age, gender, session ID.
-- [ ] Task 4.2: Add the fields to Settings > Session.
-- [ ] Task 4.3: Pass the fields into the report header.
+- [x] Task 4.1: Extend `StudioSession` with separate patient name, patient ID,
+  height, weight, location, comments, and interpretation.
+  - Keep session ID, age, gender, and protocol note.
+- [x] Task 4.2: Add the fields to Settings > Session.
+- [ ] Task 4.3: Pass the fields into the report header and session custom tags.
+  - Custom tags are already written; the header remains for Task 3.6.
 
 ### Phase 5: Integration and verification
 
@@ -298,5 +301,7 @@ Footer:
 
 1. Pagination follows the PDF 1 source pack's page-per-format layout.
 2. `6x1` includes both limb and chest pages.
-3. Add height, weight, location, and comments to Settings > Session.
-4. V2-V6 stay on the grid with flat baselines and a `Not recorded` label.
+3. Patient name and Patient ID are separate fields.
+4. Interpretation and Comments are separate fields.
+5. Add height, weight, and location to Settings > Session.
+6. V2-V6 stay on the grid with flat baselines and a `Not recorded` label.

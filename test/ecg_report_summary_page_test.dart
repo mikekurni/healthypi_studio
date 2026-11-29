@@ -27,7 +27,8 @@ void main() {
     sampleRate: 500,
     paperSpeedMmPerSec: 25,
     gainMmPerMv: 10,
-    comments: '',
+    interpretation: 'Normal sinus rhythm',
+    comments: 'Resting supine.',
     recordedLeads: const [
       EcgLead.i,
       EcgLead.ii,
@@ -46,7 +47,7 @@ void main() {
     ],
   );
 
-  test('summary has six sections with real values only', () {
+  test('summary has seven sections with real values only', () {
     final sections = ecgReportSummarySections(summary);
 
     expect(sections.map((section) => section.title), [
@@ -55,6 +56,7 @@ void main() {
       'Recording Summary',
       'Leads',
       'Settings',
+      'Interpretation',
       'Comments',
     ]);
 
@@ -84,7 +86,8 @@ void main() {
     expect(settings.rows[1].value, '10 mm/mV');
     expect(settings.rows[2].value, 'None');
 
-    expect(sections[5].rows[0].value, '--');
+    expect(sections[5].rows[0].value, 'Normal sinus rhythm');
+    expect(sections[6].rows[0].value, 'Resting supine.');
   });
 
   test('empty values become -- and empty lead lists become None', () {
@@ -144,8 +147,12 @@ void main() {
       gender: 'M',
       paperSpeedMmPerSec: 25,
       gainMmPerMv: 10,
+      interpretation: 'Normal sinus rhythm',
+      comments: 'Resting supine.',
     );
 
+    expect(built.interpretation, 'Normal sinus rhythm');
+    expect(built.comments, 'Resting supine.');
     expect(built.recordedLeads, [
       EcgLead.i,
       EcgLead.ii,
@@ -179,5 +186,53 @@ void main() {
 
     final bytes = await doc.save();
     expect(bytes.length, greaterThan(0));
+  });
+
+  test('fromSeries falls back to session custom tags', () {
+    final channels = [
+      ChannelInfo(id: 'ecg1', name: 'ECG I', unit: 'mV', samplingRate: 500),
+      ChannelInfo(id: 'ecg2', name: 'ECG II', unit: 'mV', samplingRate: 500),
+      ChannelInfo(id: 'ecg3', name: 'ECG V1', unit: 'mV', samplingRate: 500),
+    ];
+    final window = EcgReportWindow(
+      metadata: RecordingMetadata(
+        deviceId: 'healthy-pi-6',
+        deviceName: 'HealthyPi 6',
+        channels: channels,
+        sessionMetadata: SessionMetadata(
+          protocolName: 'rest',
+          location: 'Lab',
+          customTags: const {
+            'patientName': 'Willy McKee',
+            'patientId': '123123',
+            'height': '6 ft 3 in',
+            'weight': '223 lbs',
+            'interpretation': 'Normal sinus rhythm',
+            'comments': 'Resting supine.',
+          },
+        ),
+      ),
+      channels: channels,
+      timesSeconds: const [0, 0.002],
+      samplesByChannel: {
+        'ecg1': [1, 2],
+        'ecg2': [4, 5],
+        'ecg3': [0.1, 0.2],
+      },
+    );
+    final built = EcgReportSummary.fromSeries(
+      series: buildEcgReportSeries(window),
+      window: window,
+      paperSpeedMmPerSec: 25,
+      gainMmPerMv: 10,
+    );
+
+    expect(built.patientName, 'Willy McKee');
+    expect(built.patientId, '123123');
+    expect(built.height, '6 ft 3 in');
+    expect(built.weight, '223 lbs');
+    expect(built.location, 'Lab');
+    expect(built.interpretation, 'Normal sinus rhythm');
+    expect(built.comments, 'Resting supine.');
   });
 }

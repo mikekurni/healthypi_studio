@@ -25,9 +25,9 @@
 - [ ] Task 3.6: Header and footer blocks
 
 ## Phase 4: Metadata and Settings
-- [ ] Task 4.1: Extend StudioSession with height, weight, location, comments
-- [ ] Task 4.2: Add fields to Settings > Session
-- [ ] Task 4.3: Pass fields into report header
+- [x] Task 4.1: Extend StudioSession with patient name, patient ID, height, weight, location, comments, interpretation
+- [x] Task 4.2: Add fields to Settings > Session
+- [ ] Task 4.3: Pass fields into report header and session custom tags (custom tags done, header pending)
 
 ## Phase 5: Integration and verification
 - [ ] Task 5.1: Wire report pack into Records export

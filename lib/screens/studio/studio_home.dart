@@ -262,7 +262,9 @@ class _StudioHomeState extends State<StudioHome> {
     } else {
       await pump.controller.startRecording(
         subjectMetadata: SubjectMetadata(
-          subjectId: session.subject.isNotEmpty ? session.subject : session.sessionId,
+          subjectId: session.patientId.isNotEmpty
+              ? session.patientId
+              : session.sessionId,
           age: session.age,
           gender: session.gender.isNotEmpty ? session.gender : null,
         ),
@@ -270,9 +272,19 @@ class _StudioHomeState extends State<StudioHome> {
           protocolName: session.protocolNote.isNotEmpty
               ? session.protocolNote
               : session.sessionId,
-          location: null,
+          location: session.location.isNotEmpty ? session.location : null,
           operator: null,
           notes: 'Session ${session.sessionId}',
+          customTags: {
+            if (session.patientName.isNotEmpty)
+              'patientName': session.patientName,
+            if (session.patientId.isNotEmpty) 'patientId': session.patientId,
+            if (session.height.isNotEmpty) 'height': session.height,
+            if (session.weight.isNotEmpty) 'weight': session.weight,
+            if (session.comments.isNotEmpty) 'comments': session.comments,
+            if (session.interpretation.isNotEmpty)
+              'interpretation': session.interpretation,
+          },
         ),
         maxDuration: maxDuration,
       );
@@ -359,7 +371,9 @@ class RecordButton extends StatelessWidget {
         } else {
           await pump.controller.startRecording(
         subjectMetadata: SubjectMetadata(
-          subjectId: session.subject.isNotEmpty ? session.subject : session.sessionId,
+          subjectId: session.patientId.isNotEmpty
+              ? session.patientId
+              : session.sessionId,
           age: session.age,
           gender: session.gender.isNotEmpty ? session.gender : null,
         ),
@@ -367,9 +381,19 @@ class RecordButton extends StatelessWidget {
           protocolName: session.protocolNote.isNotEmpty
               ? session.protocolNote
               : session.sessionId,
-          location: null,
+          location: session.location.isNotEmpty ? session.location : null,
           operator: null,
           notes: 'Session ${session.sessionId}',
+          customTags: {
+            if (session.patientName.isNotEmpty)
+              'patientName': session.patientName,
+            if (session.patientId.isNotEmpty) 'patientId': session.patientId,
+            if (session.height.isNotEmpty) 'height': session.height,
+            if (session.weight.isNotEmpty) 'weight': session.weight,
+            if (session.comments.isNotEmpty) 'comments': session.comments,
+            if (session.interpretation.isNotEmpty)
+              'interpretation': session.interpretation,
+          },
         ),
         maxDuration: switch (context.read<StudioSettings>().recordingDurationPreset) {
           RecordingDurationPreset.manual => null,
