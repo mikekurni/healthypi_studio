@@ -302,6 +302,33 @@ class _AcquisitionCard extends StatelessWidget {
             ),
           ),
           HpiSettingRow(
+            title: 'Paper speed (conventional)',
+            control: HpiSegmented<double>(
+              height: 30,
+              segments: const [
+                HpiSegment(value: 25, label: '25'),
+                HpiSegment(value: 50, label: '50'),
+              ],
+              trailingNote: 'mm/s',
+              value: settings.paperSpeedMmPerSec,
+              onChanged: (v) => settings.paperSpeedMmPerSec = v,
+            ),
+          ),
+          HpiSettingRow(
+            title: 'Gain (conventional)',
+            control: HpiSegmented<double>(
+              height: 30,
+              segments: const [
+                HpiSegment(value: 5, label: '5'),
+                HpiSegment(value: 10, label: '10'),
+                HpiSegment(value: 20, label: '20'),
+              ],
+              trailingNote: 'mm/mV',
+              value: settings.gainMmPerMv,
+              onChanged: (v) => settings.gainMmPerMv = v,
+            ),
+          ),
+          HpiSettingRow(
             title: 'Auto-start streaming on connect',
             control: HpiToggle(
               value: settings.autoStartOnConnect,
