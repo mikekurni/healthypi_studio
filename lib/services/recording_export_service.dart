@@ -415,18 +415,69 @@ class RecordingExportService extends ChangeNotifier {
       final doc = pw.Document();
       doc.addPage(pw.Page(
         pageFormat: PdfPageFormat.a4,
-        build: (ctx) => pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
+        build: (ctx) => pw.Stack(
           children: [
-            pw.Text('PortaStudio ECG Export',
-                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
-            pw.SizedBox(height: 8),
-            pw.Text('Source: ${path.basename(inputFilePath)}'),
-            pw.Text('Device: ${metadata.deviceId}'),
-            pw.Text('Duration: ${_formatDuration(metadata.recordingDuration)}'),
-            pw.Text('Channels: ${channels.map((c) => c.id).join(', ')}'),
-            pw.SizedBox(height: 12),
-            pw.Text('Paper-like preview placeholder'),
+            // Grid
+            pw.Positioned.fill(
+              child: pw.CustomPaint(
+                size: PdfPoint(PdfPageFormat.a4.width, PdfPageFormat.a4.height),
+                painter: (canvas, size) {
+                  const mm = 2.83465; // 1 mm in PDF points
+                  final light = PdfColor.fromHex('#D9D9D9');
+                  final bold = PdfColor.fromHex('#A6A6A6');
+                  // vertical 1mm
+                  for (double x = 0; x <= size.x; x += mm) {
+                    canvas
+                      ..setColor(light)
+                      ..setLineWidth(0.3)
+                      ..moveTo(x, 0)
+                      ..lineTo(x, size.y)
+                      ..strokePath();
+                  }
+                  // horizontal 1mm
+                  for (double y = 0; y <= size.y; y += mm) {
+                    canvas
+                      ..setColor(light)
+                      ..setLineWidth(0.3)
+                      ..moveTo(0, y)
+                      ..lineTo(size.x, y)
+                      ..strokePath();
+                  }
+                  // 5mm bold
+                  for (double x = 0; x <= size.x; x += 5 * mm) {
+                    canvas
+                      ..setColor(bold)
+                      ..setLineWidth(0.6)
+                      ..moveTo(x, 0)
+                      ..lineTo(x, size.y)
+                      ..strokePath();
+                  }
+                  for (double y = 0; y <= size.y; y += 5 * mm) {
+                    canvas
+                      ..setColor(bold)
+                      ..setLineWidth(0.6)
+                      ..moveTo(0, y)
+                      ..lineTo(size.x, y)
+                      ..strokePath();
+                  }
+                },
+              ),
+            ),
+            pw.Padding(
+              padding: const pw.EdgeInsets.all(20),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text('PortaStudio ECG Export',
+                      style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+                  pw.SizedBox(height: 8),
+                  pw.Text('Source: ${path.basename(inputFilePath)}'),
+                  pw.Text('Device: ${metadata.deviceId}'),
+                  pw.Text('Duration: ${_formatDuration(metadata.recordingDuration)}'),
+                  pw.Text('Channels: ${channels.map((c) => c.id).join(', ')}'),
+                ],
+              ),
+            ),
           ],
         ),
       ));
