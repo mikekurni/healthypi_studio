@@ -160,6 +160,8 @@ After finishing any feature implementation:
 4. Update relevant docs (e.g. `docs/UPSTREAM_FEATURE_MATRIX.md`).
 5. Push to `origin` only after checks pass.
 
+## Session modes
+
 - **caveman** (terse chat replies) and **ponytail full** (smallest complete change)
   are auto-activated by global OpenCode plugins. No per-directory action needed.
 - If a session starts without them, say so and load the `caveman` / `ponytail`
