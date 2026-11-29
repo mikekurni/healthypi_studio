@@ -467,6 +467,63 @@ class RecordingExportService extends ChangeNotifier {
         'v5': 'V5',
         'v6': 'V6',
       };
+
+      pw.Widget cell(String key) {
+        final samples = samplesByChannel[key];
+        return pw.Container(
+          margin: const pw.EdgeInsets.all(2),
+          child: pw.Stack(
+            children: [
+              pw.Positioned.fill(
+                child: pw.CustomPaint(
+                  painter: (canvas, size) {
+                    if (samples == null || samples.isEmpty) {
+                      final baseline = size.y / 2;
+                      canvas..setColor(PdfColor.fromHex('#000000'))..setLineWidth(0.8)..moveTo(0, baseline)..lineTo(size.x, baseline)..strokePath();
+                      return;
+                    }
+                    const mm = 2.83465;
+                    final light = PdfColor.fromHex('#BFBFBF');
+                    for (double x = 0; x <= size.x; x += mm) {
+                      for (double y = 0; y <= size.y; y += mm) {
+                        canvas..setColor(light)..setLineWidth(0.6)..moveTo(x, y)..lineTo(x + 0.01, y)..strokePath();
+                      }
+                    }
+                    final bold = PdfColor.fromHex('#808080');
+                    for (double x = 0; x <= size.x; x += 5 * mm) {
+                      canvas..setColor(bold)..setLineWidth(0.8)..moveTo(x,0)..lineTo(x,size.y)..strokePath();
+                    }
+                    for (double y = 0; y <= size.y; y += 5 * mm) {
+                      canvas..setColor(bold)..setLineWidth(0.8)..moveTo(0,y)..lineTo(size.x,y)..strokePath();
+                    }
+                    final traceColor = PdfColor.fromHex('#000000');
+                    canvas..setColor(traceColor)..setLineWidth(0.8);
+                    final baseline = size.y / 2;
+                    final xStep = samples.length > 1 ? size.x / (samples.length - 1) : 0.0;
+                    var first = true;
+                    for (var i = 0; i < samples.length; i++) {
+                      final v = samples[i];
+                      if (!v.isFinite) continue;
+                      final x = i * xStep;
+                      final y = baseline - v * 28.3465;
+                      if (first) { canvas.moveTo(x, y); first = false; }
+                      else { canvas.lineTo(x, y); }
+                    }
+                    canvas.strokePath();
+                  },
+                ),
+              ),
+              pw.Positioned(
+                left: 2,
+                top: 2,
+                child: pw.Text(leadOrder[key] ?? key, style: pw.TextStyle(font: font, fontSize: 9, fontWeight: pw.FontWeight.bold)),
+              ),
+            ],
+          ),
+        );
+      }
+
+      // Page 1: 3x4
       doc.addPage(pw.Page(
         pageFormat: PdfPageFormat.a4.landscape,
         build: (ctx) => pw.Column(
@@ -476,8 +533,7 @@ class RecordingExportService extends ChangeNotifier {
             pw.SizedBox(height: 4),
             pw.Text('Patient: ${metadata.subjectMetadata?.subjectId ?? '—'}  Age: ${metadata.subjectMetadata?.age ?? '—'}  Gender: ${metadata.subjectMetadata?.gender ?? '—'}', style: pw.TextStyle(font: font, fontSize: 10)),
             pw.Text('Recorded: ${metadata.createdAt}  Device: ${metadata.deviceId}', style: pw.TextStyle(font: font, fontSize: 10)),
-            pw.Text('Scale: 25 mm/s  10 mm/mV  Filters: 0.05-150 Hz', style: pw.TextStyle(font: font, fontSize: 10)),
-            pw.Text('Page 1 of 1', style: pw.TextStyle(font: font, fontSize: 8)),
+            pw.Text('Scale: 25 mm/s  10 mm/mV  Filters: 0.05-150 Hz  Page 1', style: pw.TextStyle(font: font, fontSize: 10)),
             pw.SizedBox(height: 8),
             pw.Expanded(
               child: pw.Column(
@@ -489,67 +545,60 @@ class RecordingExportService extends ChangeNotifier {
                   ])
                     pw.Expanded(
                       child: pw.Row(
-                        children: [
-                          for (final key in row)
-                            pw.Expanded(
-                              child: pw.Container(
-                                margin: const pw.EdgeInsets.all(2),
-                                child: pw.Stack(
-                                  children: [
-                                    pw.Positioned.fill(
-                                      child: pw.CustomPaint(
-                                        painter: (canvas, size) {
-                                          final samples = samplesByChannel[key];
-                                          if (samples == null || samples.isEmpty) {
-                                            final baseline = size.y / 2;
-                                            canvas..setColor(PdfColor.fromHex('#000000'))..setLineWidth(0.8)..moveTo(0, baseline)..lineTo(size.x, baseline)..strokePath();
-                                            return;
-                                          }
-                                          const mm = 2.83465;
-                                          final light = PdfColor.fromHex('#BFBFBF');
-                                          // 1 mm dotted grid
-                                          for (double x = 0; x <= size.x; x += mm) {
-                                            for (double y = 0; y <= size.y; y += mm) {
-                                              canvas..setColor(light)..setLineWidth(0.6)..moveTo(x, y)..lineTo(x + 0.01, y)..strokePath();
-                                            }
-                                          }
-                                          // 5 mm bold squares
-                                          final bold = PdfColor.fromHex('#808080');
-                                          for (double x = 0; x <= size.x; x += 5 * mm) {
-                                            canvas..setColor(bold)..setLineWidth(0.8)..moveTo(x,0)..lineTo(x,size.y)..strokePath();
-                                          }
-                                          for (double y = 0; y <= size.y; y += 5 * mm) {
-                                            canvas..setColor(bold)..setLineWidth(0.8)..moveTo(0,y)..lineTo(size.x,y)..strokePath();
-                                          }
-                                          final traceColor = PdfColor.fromHex('#000000');
-                                          canvas..setColor(traceColor)..setLineWidth(0.8);
-                                          final baseline = size.y / 2;
-                                          final xStep = samples.length > 1 ? size.x / (samples.length - 1) : 0.0;
-                                          var first = true;
-                                          for (var i = 0; i < samples.length; i++) {
-                                            final v = samples[i];
-                                            if (!v.isFinite) continue;
-                                            final x = i * xStep;
-                                            final y = baseline - v * 28.3465;
-                                            if (first) { canvas.moveTo(x, y); first = false; }
-                                            else { canvas.lineTo(x, y); }
-                                          }
-                                          canvas.strokePath();
-                                        },
-                                      ),
-                                    ),
-                                    pw.Positioned(
-                                      left: 2,
-                                      top: 2,
-                                      child: pw.Text(leadOrder[key] ?? key, style: pw.TextStyle(font: font, fontSize: 9, fontWeight: pw.FontWeight.bold)),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ],
+                        children: [for (final key in row) pw.Expanded(child: cell(key))],
                       ),
                     ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ));
+
+      // Page 2: 6x2
+      doc.addPage(pw.Page(
+        pageFormat: PdfPageFormat.a4.landscape,
+        build: (ctx) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Text('6x2 ECG Report', style: pw.TextStyle(font: font, fontSize: 16, fontWeight: pw.FontWeight.bold)),
+            pw.SizedBox(height: 8),
+            pw.Expanded(
+              child: pw.Column(
+                children: [
+                  for (final row in [
+                    ['ecg1','ecg2'],
+                    ['lead_iii','avr'],
+                    ['avl','avf'],
+                    ['ecg3','v4'],
+                    ['v5','v6'],
+                    ['ecg1','ecg2'],
+                  ])
+                    pw.Expanded(
+                      child: pw.Row(
+                        children: [for (final key in row) pw.Expanded(child: cell(key))],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ));
+
+      // Page 3: 6x1
+      doc.addPage(pw.Page(
+        pageFormat: PdfPageFormat.a4.landscape,
+        build: (ctx) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Text('6x1 ECG Report', style: pw.TextStyle(font: font, fontSize: 16, fontWeight: pw.FontWeight.bold)),
+            pw.SizedBox(height: 8),
+            pw.Expanded(
+              child: pw.Column(
+                children: [
+                  for (final key in ['ecg1','ecg2','lead_iii','avr','avl','avf'])
+                    pw.Expanded(child: cell(key)),
                 ],
               ),
             ),
