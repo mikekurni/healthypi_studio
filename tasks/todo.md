@@ -14,4 +14,4 @@
 - [x] Task 7: Update settings UI and docs
 
 ## Checkpoints
-- [ ] Analyze/tests after each phase
+- [x] Analyze/tests after each phase
