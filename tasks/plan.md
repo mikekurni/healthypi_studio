@@ -304,3 +304,15 @@ Footer:
 4. Interpretation and Comments are separate fields.
 5. Add height, weight, and location to Settings > Session.
 6. V2-V6 stay on the grid with flat baselines and a `Not recorded` label.
+
+## Follow-up: Report accuracy fixes
+
+- [x] Fix per-sample recording timestamps.
+- [x] Repair legacy flush-batch timestamps at export.
+- [x] Normalize device branding to PortaCardio 6.
+- [x] Remove the manual Interpretation field.
+- [x] Keep `Interpretation (device AI)` visible with `--`.
+- [x] Make height and weight unit-aware, stored canonically in cm and kg.
+- [x] Add heart-rate measurement from R peaks.
+- [x] Track firmware AAMI interpretation and full ECG measurements in the backlog.
+- [x] Update tracked and internal docs.
