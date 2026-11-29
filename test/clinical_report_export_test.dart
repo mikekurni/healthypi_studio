@@ -53,7 +53,6 @@ void main() {
           'patientId': '123123',
           'height': '6 ft 3 in',
           'weight': '223 lbs',
-          'interpretation': 'Normal sinus rhythm',
           'comments': 'Resting supine.',
         },
       ),

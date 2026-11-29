@@ -279,11 +279,11 @@ class _StudioHomeState extends State<StudioHome> {
             if (session.patientName.isNotEmpty)
               'patientName': session.patientName,
             if (session.patientId.isNotEmpty) 'patientId': session.patientId,
-            if (session.height.isNotEmpty) 'height': session.height,
-            if (session.weight.isNotEmpty) 'weight': session.weight,
+            if (session.heightCm != null)
+              'heightCm': session.heightCm!.toString(),
+            if (session.weightKg != null)
+              'weightKg': session.weightKg!.toString(),
             if (session.comments.isNotEmpty) 'comments': session.comments,
-            if (session.interpretation.isNotEmpty)
-              'interpretation': session.interpretation,
           },
         ),
         maxDuration: maxDuration,
@@ -388,11 +388,11 @@ class RecordButton extends StatelessWidget {
             if (session.patientName.isNotEmpty)
               'patientName': session.patientName,
             if (session.patientId.isNotEmpty) 'patientId': session.patientId,
-            if (session.height.isNotEmpty) 'height': session.height,
-            if (session.weight.isNotEmpty) 'weight': session.weight,
+            if (session.heightCm != null)
+              'heightCm': session.heightCm!.toString(),
+            if (session.weightKg != null)
+              'weightKg': session.weightKg!.toString(),
             if (session.comments.isNotEmpty) 'comments': session.comments,
-            if (session.interpretation.isNotEmpty)
-              'interpretation': session.interpretation,
           },
         ),
         maxDuration: switch (context.read<StudioSettings>().recordingDurationPreset) {

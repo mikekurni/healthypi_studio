@@ -340,6 +340,7 @@ class RecordingsScreenState extends State<RecordingsScreen> {
         maxSeconds: 10,
         paperSpeedMmPerSec: settings.paperSpeedMmPerSec,
         gainMmPerMv: settings.gainMmPerMv,
+        metricUnits: settings.metricUnits,
       );
       path ??= await exporter.exportToPDF(
         inputFilePath: target.filePath,

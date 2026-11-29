@@ -51,7 +51,6 @@ void main() {
         sampleRate: 500,
         paperSpeedMmPerSec: 25,
         gainMmPerMv: 10,
-        interpretation: 'Normal sinus rhythm',
         comments: 'Resting supine.',
         recordedLeads: const [
           EcgLead.i,

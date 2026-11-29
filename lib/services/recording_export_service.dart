@@ -401,6 +401,7 @@ class RecordingExportService extends ChangeNotifier {
     int maxSeconds = 10,
     required double paperSpeedMmPerSec,
     required double gainMmPerMv,
+    bool metricUnits = true,
   }) async {
     _isExporting = true;
     _exportProgress = 0;
@@ -433,6 +434,7 @@ class RecordingExportService extends ChangeNotifier {
         paperSpeedMmPerSec: paperSpeedMmPerSec,
         gainMmPerMv: gainMmPerMv,
         filterDescription: 'None',
+        metricUnits: metricUnits,
       );
 
       final font = pw.Font.ttf(

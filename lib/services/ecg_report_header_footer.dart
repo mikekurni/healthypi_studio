@@ -66,18 +66,23 @@ List<EcgReportHeaderBlock> ecgReportHeaderBlocks(EcgReportSummary summary) => [
           ),
         ],
       ),
-      const EcgReportHeaderBlock(
+      EcgReportHeaderBlock(
         title: 'Measurements',
         rows: [
-          EcgReportHeaderRow(label: 'Heart rate', value: '--'),
-          EcgReportHeaderRow(label: 'PR', value: '--'),
-          EcgReportHeaderRow(label: 'QRS', value: '--'),
-          EcgReportHeaderRow(label: 'QT/QTc', value: '--'),
-          EcgReportHeaderRow(label: 'Axis', value: '--'),
+          EcgReportHeaderRow(
+            label: 'Heart rate',
+            value: summary.heartRateBpm == null
+                ? '--'
+                : '${summary.heartRateBpm} bpm',
+          ),
+          const EcgReportHeaderRow(label: 'PR', value: '--'),
+          const EcgReportHeaderRow(label: 'QRS', value: '--'),
+          const EcgReportHeaderRow(label: 'QT/QTc', value: '--'),
+          const EcgReportHeaderRow(label: 'Axis', value: '--'),
         ],
       ),
       EcgReportHeaderBlock(
-        title: 'Interpretation',
+        title: 'Interpretation (device AI)',
         rows: [
           EcgReportHeaderRow(
             label: 'Notes',
@@ -134,7 +139,7 @@ pw.Widget ecgReportHeader({
 }
 
 pw.Widget _headerBlock(pw.Font font, EcgReportHeaderBlock block) {
-  final wraps = block.title == 'Interpretation' ||
+  final wraps = block.title.startsWith('Interpretation') ||
       block.title == 'Comments' ||
       block.title == 'Recording Details';
   return pw.Column(

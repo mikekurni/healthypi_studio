@@ -111,6 +111,7 @@ class RecordingEngine extends ChangeNotifier {
         // records the model. It is not a per-unit identifier and must not be
         // written as though it were.
         deviceId: deviceId,
+        deviceName: deviceId,
         firmwareVersion: deviceFirmwareVersion,
         channels: config.channels,
         subjectMetadata: config.subjectMetadata,

@@ -11,6 +11,7 @@ import '../../shell/studio_nav.dart';
 import '../../shell/studio_settings.dart';
 import '../../shell/studio_shell.dart';
 import '../../theme/hpi_tokens.dart';
+import '../../utils/measurement_units.dart';
 import '../../widgets/hpi/hpi_brand.dart';
 import '../../widgets/hpi/hpi_primitives.dart';
 
@@ -400,7 +401,7 @@ class _SessionCardState extends State<_SessionCard> {
   late final TextEditingController _weight;
   late final TextEditingController _location;
   late final TextEditingController _comments;
-  late final TextEditingController _interpretation;
+  bool? _lastMetricUnits;
 
   @override
   void initState() {
@@ -412,11 +413,15 @@ class _SessionCardState extends State<_SessionCard> {
     _note = TextEditingController(text: s.protocolNote);
     _age = TextEditingController(text: s.age?.toString() ?? '');
     _gender = TextEditingController(text: s.gender);
-    _height = TextEditingController(text: s.height);
-    _weight = TextEditingController(text: s.weight);
+    final metric = context.read<StudioSettings>().metricUnits;
+    _height = TextEditingController(
+      text: heightInputValue(s.heightCm, metric: metric),
+    );
+    _weight = TextEditingController(
+      text: weightInputValue(s.weightKg, metric: metric),
+    );
     _location = TextEditingController(text: s.location);
     _comments = TextEditingController(text: s.comments);
-    _interpretation = TextEditingController(text: s.interpretation);
   }
 
   @override
@@ -431,7 +436,6 @@ class _SessionCardState extends State<_SessionCard> {
     _weight.dispose();
     _location.dispose();
     _comments.dispose();
-    _interpretation.dispose();
     super.dispose();
   }
 
@@ -439,6 +443,13 @@ class _SessionCardState extends State<_SessionCard> {
   Widget build(BuildContext context) {
     final p = context.hpi;
     final session = context.read<StudioSession>();
+    final settings = context.watch<StudioSettings>();
+    final metric = settings.metricUnits;
+    if (_lastMetricUnits != null && _lastMetricUnits != metric) {
+      _height.text = heightInputValue(session.heightCm, metric: metric);
+      _weight.text = weightInputValue(session.weightKg, metric: metric);
+    }
+    _lastMetricUnits = metric;
     return HpiCard(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       child: HpiColumn(
@@ -477,16 +488,22 @@ class _SessionCardState extends State<_SessionCard> {
             onChanged: (v) => session.gender = v,
           ),
           _Field(
-            label: 'Height',
+            label: metric ? 'Height (cm)' : 'Height (in)',
             controller: _height,
-            hint: '6 ft 3 in',
-            onChanged: (v) => session.height = v,
+            hint: metric ? '161' : '63',
+            onChanged: (v) => session.heightCm = heightCmFromInput(
+              double.tryParse(v.trim()),
+              metric: metric,
+            ),
           ),
           _Field(
-            label: 'Weight',
+            label: metric ? 'Weight (kg)' : 'Weight (lb)',
             controller: _weight,
-            hint: '223 lbs',
-            onChanged: (v) => session.weight = v,
+            hint: metric ? '39' : '86',
+            onChanged: (v) => session.weightKg = weightKgFromInput(
+              double.tryParse(v.trim()),
+              metric: metric,
+            ),
           ),
           _Field(
             label: 'Location',
@@ -500,13 +517,6 @@ class _SessionCardState extends State<_SessionCard> {
             hint: 'Resting supine. No symptoms reported.',
             lines: 3,
             onChanged: (v) => session.comments = v,
-          ),
-          _Field(
-            label: 'Interpretation',
-            controller: _interpretation,
-            hint: 'Clinician interpretation',
-            lines: 3,
-            onChanged: (v) => session.interpretation = v,
           ),
           _Field(
             label: 'Protocol note',

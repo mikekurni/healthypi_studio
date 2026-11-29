@@ -1,6 +1,8 @@
 /// Synthetic ECG series for report tests.
 library;
 
+import 'dart:math' as math;
+
 class SyntheticEcg {
   const SyntheticEcg({required this.samplesMv, required this.timesSeconds});
 
@@ -56,4 +58,38 @@ SyntheticEcg withGap({
         i < atSample ? source.timesSeconds[i] : source.timesSeconds[i] + gapSeconds,
     ],
   );
+}
+
+
+/// ECG-like series with a known rate: P, QRS, and T waves.
+SyntheticEcg syntheticEcg({
+  double bpm = 60,
+  double seconds = 10,
+  double sampleRate = 500,
+  double amplitudeMv = 1,
+  double noiseMv = 0,
+  int seed = 1,
+}) {
+  final random = math.Random(seed);
+  final count = (seconds * sampleRate).round();
+  final samples = <double>[];
+  final times = <double>[];
+
+  double wave(double phase, double center, double width, double height) {
+    final z = (phase - center) / width;
+    return height * math.exp(-0.5 * z * z);
+  }
+
+  for (var i = 0; i < count; i++) {
+    final time = i / sampleRate;
+    final phase = (time * bpm / 60) % 1;
+    final value = wave(phase, 0.05, 0.012, 0.12 * amplitudeMv) +
+        wave(phase, 0.2, 0.018, amplitudeMv) +
+        wave(phase, 0.4, 0.04, 0.3 * amplitudeMv) +
+        (noiseMv == 0 ? 0 : (random.nextDouble() - 0.5) * 2 * noiseMv);
+    samples.add(value);
+    times.add(time);
+  }
+
+  return SyntheticEcg(samplesMv: samples, timesSeconds: times);
 }
