@@ -79,6 +79,17 @@ EcgReportTrace ecgReportTraceForCell(
   return trace;
 }
 
+/// Restricts all further drawing to [cell].
+void clipEcgReportCell(PdfGraphics canvas, EcgReportCellRect cell) {
+  canvas
+    ..moveTo(cell.leftPt, cell.bottomPt)
+    ..lineTo(cell.rightPt, cell.bottomPt)
+    ..lineTo(cell.rightPt, cell.topPt)
+    ..lineTo(cell.leftPt, cell.topPt)
+    ..closePath()
+    ..clipPath();
+}
+
 /// Draws one lead trace inside [cell], clipped to the cell bounds.
 void paintEcgReportTrace(
   PdfGraphics canvas,
@@ -102,13 +113,7 @@ void paintEcgReportTrace(
   );
 
   canvas.saveContext();
-  canvas
-    ..moveTo(cell.leftPt, cell.bottomPt)
-    ..lineTo(cell.rightPt, cell.bottomPt)
-    ..lineTo(cell.rightPt, cell.topPt)
-    ..lineTo(cell.leftPt, cell.topPt)
-    ..closePath()
-    ..clipPath();
+  clipEcgReportCell(canvas, cell);
 
   canvas
     ..setStrokeColor(color ?? ecgReportTraceColor)
