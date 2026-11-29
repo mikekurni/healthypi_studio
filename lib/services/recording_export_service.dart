@@ -424,7 +424,7 @@ class RecordingExportService extends ChangeNotifier {
         if (sampleCount >= maxSamples) break;
         for (final c in channels) {
           final v = s.values[c.id];
-          if (v != null) samplesByChannel[c.id]!.add(v);
+          if (v != null && v.isFinite) samplesByChannel[c.id]!.add(v);
         }
         sampleCount++;
       }
@@ -514,8 +514,10 @@ class RecordingExportService extends ChangeNotifier {
                     final xStep = samples.length > 1 ? size.x / (samples.length - 1) : 0.0;
                     var first = true;
                     for (var i = 0; i < samples.length; i++) {
+                      final v = samples[i];
+                      if (!v.isFinite) continue;
                       final x = i * xStep;
-                      final y = baseline - samples[i] * 2.0;
+                      final y = baseline - v * 2.0;
                       if (first) {
                         canvas.moveTo(x, y);
                         first = false;

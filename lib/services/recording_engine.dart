@@ -133,8 +133,10 @@ class RecordingEngine extends ChangeNotifier {
       });
 
       if (config.maxDuration != null) {
+        debugPrint('⏱️ Auto-stop scheduled in ${config.maxDuration}');
         _durationTimer = Timer(config.maxDuration!, () {
-          stopRecording();
+          debugPrint('⏱️ Auto-stop firing');
+          unawaited(stopRecording());
         });
       }
 
