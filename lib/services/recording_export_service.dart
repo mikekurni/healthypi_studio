@@ -499,6 +499,16 @@ class RecordingExportService extends ChangeNotifier {
                       ..setColor(traceColor)
                       ..setLineWidth(1.0);
                     final baseline = size.y / 2;
+                    canvas
+                      ..setColor(traceColor)
+                      ..setLineWidth(1.0);
+                    // Calibration pulse (1 mV)
+                    canvas
+                      ..moveTo(0, baseline)
+                      ..lineTo(0, baseline - 2.0)
+                      ..lineTo(10, baseline - 2.0)
+                      ..lineTo(10, baseline)
+                      ..strokePath();
                     final xStep = samples.length > 1 ? size.x / (samples.length - 1) : 0.0;
                     var first = true;
                     for (var i = 0; i < samples.length; i++) {
