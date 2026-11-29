@@ -476,7 +476,8 @@ class RecordingExportService extends ChangeNotifier {
             pw.SizedBox(height: 4),
             pw.Text('Patient: ${metadata.subjectMetadata?.subjectId ?? '—'}  Age: ${metadata.subjectMetadata?.age ?? '—'}  Gender: ${metadata.subjectMetadata?.gender ?? '—'}', style: pw.TextStyle(font: font, fontSize: 10)),
             pw.Text('Recorded: ${metadata.createdAt}  Device: ${metadata.deviceId}', style: pw.TextStyle(font: font, fontSize: 10)),
-            pw.Text('Scale: 25 mm/s  10 mm/mV', style: pw.TextStyle(font: font, fontSize: 10)),
+            pw.Text('Scale: 25 mm/s  10 mm/mV  Filters: 0.05-150 Hz', style: pw.TextStyle(font: font, fontSize: 10)),
+            pw.Text('Page 1 of 1', style: pw.TextStyle(font: font, fontSize: 8)),
             pw.SizedBox(height: 8),
             pw.Expanded(
               child: pw.Column(
