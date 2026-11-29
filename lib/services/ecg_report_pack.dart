@@ -1,5 +1,6 @@
 import 'package:pdf/widgets.dart' as pw;
 
+import 'ecg_report_header_footer.dart';
 import 'ecg_report_layout.dart';
 import 'ecg_report_page_3x4.dart';
 import 'ecg_report_page_6x1.dart';
@@ -88,14 +89,35 @@ pw.Document buildEcgReportDocument({
   required pw.Font font,
   required double speedMmPerSec,
   required double gainMmPerMv,
+  DateTime? printedAt,
+  String appVersion = '',
 }) {
   final specs = ecgReportPageSpecs(
     windowSeconds: summary.reportWindowSeconds,
     speedMmPerSec: speedMmPerSec,
   );
+  final printed = printedAt ?? DateTime.now();
   final doc = pw.Document();
 
   for (final spec in specs) {
+    final footer = ecgReportFooter(
+      content: ecgReportFooterContent(
+        summary: summary,
+        pageNumber: spec.pageNumber,
+        pageCount: spec.pageCount,
+        printedAt: printed,
+        appVersion: appVersion,
+      ),
+      font: font,
+    );
+    final header = spec.isSummary
+        ? null
+        : ecgReportHeader(
+            summary: summary,
+            title: spec.kind.title,
+            font: font,
+          );
+
     doc.addPage(switch (spec.kind) {
       EcgReportPageKind.threeByFour => ecgReport3x4Page(
           series: series,
@@ -103,6 +125,8 @@ pw.Document buildEcgReportDocument({
           speedMmPerSec: speedMmPerSec,
           gainMmPerMv: gainMmPerMv,
           pageStartSeconds: spec.startSeconds,
+          header: header,
+          footer: footer,
         ),
       EcgReportPageKind.sixByOneLimb => ecgReport6x1LimbPage(
           series: series,
@@ -110,6 +134,8 @@ pw.Document buildEcgReportDocument({
           speedMmPerSec: speedMmPerSec,
           gainMmPerMv: gainMmPerMv,
           pageStartSeconds: spec.startSeconds,
+          header: header,
+          footer: footer,
         ),
       EcgReportPageKind.sixByOneChest => ecgReport6x1ChestPage(
           series: series,
@@ -117,10 +143,13 @@ pw.Document buildEcgReportDocument({
           speedMmPerSec: speedMmPerSec,
           gainMmPerMv: gainMmPerMv,
           pageStartSeconds: spec.startSeconds,
+          header: header,
+          footer: footer,
         ),
       EcgReportPageKind.summary => ecgReportSummaryPage(
           summary: summary,
           font: font,
+          footer: footer,
         ),
     });
   }

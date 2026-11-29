@@ -134,11 +134,11 @@ List<EcgReportSummarySection> ecgReportSummarySections(
         rows: [
           EcgReportSummaryRow(
             label: 'Name',
-            value: _value(summary.patientName),
+            value: ecgReportValue(summary.patientName),
           ),
           EcgReportSummaryRow(
             label: 'ID',
-            value: _value(summary.patientId),
+            value: ecgReportValue(summary.patientId),
           ),
           EcgReportSummaryRow(
             label: 'Age',
@@ -146,15 +146,15 @@ List<EcgReportSummarySection> ecgReportSummarySections(
           ),
           EcgReportSummaryRow(
             label: 'Gender',
-            value: _value(summary.gender),
+            value: ecgReportValue(summary.gender),
           ),
           EcgReportSummaryRow(
             label: 'Height',
-            value: _value(summary.height),
+            value: ecgReportValue(summary.height),
           ),
           EcgReportSummaryRow(
             label: 'Weight',
-            value: _value(summary.weight),
+            value: ecgReportValue(summary.weight),
           ),
         ],
       ),
@@ -163,15 +163,15 @@ List<EcgReportSummarySection> ecgReportSummarySections(
         rows: [
           EcgReportSummaryRow(
             label: 'Recorded',
-            value: _formatDateTime(summary.recordedAt),
+            value: ecgReportFormatDateTime(summary.recordedAt),
           ),
           EcgReportSummaryRow(
             label: 'Device',
-            value: _value(summary.deviceName),
+            value: ecgReportValue(summary.deviceName),
           ),
           EcgReportSummaryRow(
             label: 'Location',
-            value: _value(summary.location),
+            value: ecgReportValue(summary.location),
           ),
         ],
       ),
@@ -180,7 +180,7 @@ List<EcgReportSummarySection> ecgReportSummarySections(
         rows: [
           EcgReportSummaryRow(
             label: 'Recording duration',
-            value: '${_formatNumber(summary.recordingDurationSeconds)} s',
+            value: '${ecgReportFormatNumber(summary.recordingDurationSeconds)} s',
           ),
           EcgReportSummaryRow(
             label: 'Recording samples',
@@ -188,7 +188,7 @@ List<EcgReportSummarySection> ecgReportSummarySections(
           ),
           EcgReportSummaryRow(
             label: 'Report window',
-            value: '${_formatNumber(summary.reportWindowSeconds)} s',
+            value: '${ecgReportFormatNumber(summary.reportWindowSeconds)} s',
           ),
           EcgReportSummaryRow(
             label: 'Window samples',
@@ -196,7 +196,7 @@ List<EcgReportSummarySection> ecgReportSummarySections(
           ),
           EcgReportSummaryRow(
             label: 'Sample rate',
-            value: '${_formatNumber(summary.sampleRate)} Hz',
+            value: '${ecgReportFormatNumber(summary.sampleRate)} Hz',
           ),
         ],
       ),
@@ -218,15 +218,15 @@ List<EcgReportSummarySection> ecgReportSummarySections(
         rows: [
           EcgReportSummaryRow(
             label: 'Paper speed',
-            value: '${_formatNumber(summary.paperSpeedMmPerSec)} mm/s',
+            value: '${ecgReportFormatNumber(summary.paperSpeedMmPerSec)} mm/s',
           ),
           EcgReportSummaryRow(
             label: 'Gain',
-            value: '${_formatNumber(summary.gainMmPerMv)} mm/mV',
+            value: '${ecgReportFormatNumber(summary.gainMmPerMv)} mm/mV',
           ),
           EcgReportSummaryRow(
             label: 'Filter',
-            value: _value(summary.filterDescription),
+            value: ecgReportValue(summary.filterDescription),
           ),
         ],
       ),
@@ -235,7 +235,7 @@ List<EcgReportSummarySection> ecgReportSummarySections(
         rows: [
           EcgReportSummaryRow(
             label: 'Notes',
-            value: _value(summary.interpretation),
+            value: ecgReportValue(summary.interpretation),
           ),
         ],
       ),
@@ -244,7 +244,7 @@ List<EcgReportSummarySection> ecgReportSummarySections(
         rows: [
           EcgReportSummaryRow(
             label: 'Notes',
-            value: _value(summary.comments),
+            value: ecgReportValue(summary.comments),
           ),
         ],
       ),
@@ -363,12 +363,12 @@ pw.Widget _section(pw.Font font, EcgReportSummarySection section) => pw.Column(
       ],
     );
 
-String _value(String? value) {
+String ecgReportValue(String? value) {
   final trimmed = value?.trim() ?? '';
   return trimmed.isEmpty ? '--' : trimmed;
 }
 
-String _formatNumber(double value) {
+String ecgReportFormatNumber(double value) {
   if (value == value.roundToDouble()) return value.toStringAsFixed(0);
   return value.toStringAsFixed(1);
 }
@@ -376,7 +376,7 @@ String _formatNumber(double value) {
 String _formatLeads(List<EcgLead> leads) =>
     leads.isEmpty ? 'None' : leads.map((lead) => lead.label).join(', ');
 
-String _formatDateTime(DateTime value) {
+String ecgReportFormatDateTime(DateTime value) {
   String two(int number) => number.toString().padLeft(2, '0');
   return '${value.year}-${two(value.month)}-${two(value.day)} '
       '${two(value.hour)}:${two(value.minute)}';

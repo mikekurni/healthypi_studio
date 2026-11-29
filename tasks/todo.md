@@ -22,7 +22,7 @@
 - [x] Task 3.3: 6x1 chest page
 - [x] Task 3.4: Summary page
 - [x] Task 3.5: Pagination at 50 mm/s
-- [ ] Task 3.6: Header and footer blocks
+- [x] Task 3.6: Header and footer blocks
 
 ## Phase 4: Metadata and Settings
 - [x] Task 4.1: Extend StudioSession with patient name, patient ID, height, weight, location, comments, interpretation

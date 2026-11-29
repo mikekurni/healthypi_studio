@@ -258,7 +258,7 @@ Footer:
   - 3x4: 1.25 s per column, two pages for 10 s.
   - 6x1: about 5.5 s per page, two pages for 10 s.
   - Page numbering across the whole pack.
-- [ ] Task 3.6: Header and footer blocks.
+- [x] Task 3.6: Header and footer blocks.
 
 ### Phase 4: Metadata and Settings
 
