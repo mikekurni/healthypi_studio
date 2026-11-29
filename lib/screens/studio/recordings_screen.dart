@@ -334,7 +334,14 @@ class RecordingsScreenState extends State<RecordingsScreen> {
 
     for (final target in targets) {
       final base = target.fileName.replaceAll(RegExp(r'\.hpd$'), '');
-      final path = await exporter.exportToPDF(
+      var path = await exporter.exportClinicalReport(
+        inputFilePath: target.filePath,
+        outputFileName: '$base.pdf',
+        maxSeconds: 10,
+        paperSpeedMmPerSec: settings.paperSpeedMmPerSec,
+        gainMmPerMv: settings.gainMmPerMv,
+      );
+      path ??= await exporter.exportToPDF(
         inputFilePath: target.filePath,
         outputFileName: '$base.pdf',
         maxSeconds: maxSeconds,

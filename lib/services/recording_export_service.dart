@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as path;
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -9,6 +10,10 @@ import '../models/export_models.dart';
 import '../models/recording_models.dart';
 import 'biosignal_file_reader.dart';
 import 'data_parser.dart';
+import 'ecg_report_pack.dart';
+import 'ecg_report_reader.dart';
+import 'ecg_report_series.dart';
+import 'ecg_report_summary_page.dart';
 
 /// Service for exporting .hpd recording files to various formats
 class RecordingExportService extends ChangeNotifier {
@@ -385,7 +390,95 @@ class RecordingExportService extends ChangeNotifier {
     return exportDir;
   }
 
+  /// Export the clinical ECG report pack.
+  ///
+  /// Uses timestamps, the 3x4/6x1 lead pages, and the summary page. Callers
+  /// fall back to [exportToPDF] when this returns null.
+  Future<String?> exportClinicalReport({
+    required String inputFilePath,
+    String? outputFileName,
+    Directory? outputDirectory,
+    int maxSeconds = 10,
+    required double paperSpeedMmPerSec,
+    required double gainMmPerMv,
+  }) async {
+    _isExporting = true;
+    _exportProgress = 0;
+    _error = null;
+    _currentOperation = 'Reading recording...';
+    notifyListeners();
+    try {
+      final inputFile = File(inputFilePath);
+      if (!await inputFile.exists()) {
+        throw Exception('Recording file not found: $inputFilePath');
+      }
+
+      final window = await readEcgReportWindow(
+        file: inputFile,
+        maxSeconds: maxSeconds,
+      );
+      if (window.isEmpty) {
+        throw Exception('Recording has no samples');
+      }
+
+      _currentOperation = 'Building ECG report...';
+      notifyListeners();
+      final series = buildEcgReportSeries(window);
+      if (!series.leads.values.any((lead) => lead.available)) {
+        throw Exception('Recording has no ECG leads');
+      }
+      final summary = EcgReportSummary.fromSeries(
+        series: series,
+        window: window,
+        paperSpeedMmPerSec: paperSpeedMmPerSec,
+        gainMmPerMv: gainMmPerMv,
+        filterDescription: 'None',
+      );
+
+      final font = pw.Font.ttf(
+        await rootBundle.load('assets/fonts/JetBrainsMono-Regular.ttf'),
+      );
+      String appVersion = '';
+      try {
+        appVersion = (await PackageInfo.fromPlatform()).version;
+      } catch (_) {
+        // The footer prints the app name without a version.
+      }
+
+      final doc = buildEcgReportDocument(
+        series: series,
+        summary: summary,
+        font: font,
+        speedMmPerSec: paperSpeedMmPerSec,
+        gainMmPerMv: gainMmPerMv,
+        appVersion: appVersion,
+      );
+
+      _currentOperation = 'Writing PDF...';
+      notifyListeners();
+      final exportDir = outputDirectory ?? await getExportsDirectory();
+      if (!await exportDir.exists()) await exportDir.create(recursive: true);
+      final name =
+          outputFileName ?? '${path.basenameWithoutExtension(inputFilePath)}.pdf';
+      final outputPath = path.join(exportDir.path, name);
+      final bytes = await doc.save();
+      await File(outputPath).writeAsBytes(bytes);
+
+      _exportProgress = 1;
+      _isExporting = false;
+      notifyListeners();
+      return outputPath;
+    } catch (e) {
+      _error = 'Report export failed: $e';
+      _isExporting = false;
+      notifyListeners();
+      return null;
+    }
+  }
+
   /// Export a recording to a paper-like PDF.
+  ///
+  /// Legacy per-lead renderer kept as the fallback for [exportClinicalReport].
   Future<String?> exportToPDF({
     required String inputFilePath,
     String? outputFileName,

@@ -27,10 +27,10 @@
 ## Phase 4: Metadata and Settings
 - [x] Task 4.1: Extend StudioSession with patient name, patient ID, height, weight, location, comments, interpretation
 - [x] Task 4.2: Add fields to Settings > Session
-- [ ] Task 4.3: Pass fields into report header and session custom tags (custom tags done, header pending)
+- [x] Task 4.3: Pass fields into report header and session custom tags
 
 ## Phase 5: Integration and verification
-- [ ] Task 5.1: Wire report pack into Records export
+- [x] Task 5.1: Wire report pack into Records export
 - [ ] Task 5.2: Golden PDF checks
 - [ ] Task 5.3: Analyze and test
 - [ ] Task 5.4: Update docs and feature matrix

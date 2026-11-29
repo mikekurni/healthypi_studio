@@ -266,12 +266,11 @@ Footer:
   height, weight, location, comments, and interpretation.
   - Keep session ID, age, gender, and protocol note.
 - [x] Task 4.2: Add the fields to Settings > Session.
-- [ ] Task 4.3: Pass the fields into the report header and session custom tags.
-  - Custom tags are already written; the header remains for Task 3.6.
+- [x] Task 4.3: Pass the fields into the report header and session custom tags.
 
 ### Phase 5: Integration and verification
 
-- [ ] Task 5.1: Wire the report pack into Records export.
+- [x] Task 5.1: Wire the report pack into Records export.
   - Keep the per-lead export as a fallback.
 - [ ] Task 5.2: Golden PDF checks.
   - Page count, page size, title text, lead labels, `Not recorded` labels,
