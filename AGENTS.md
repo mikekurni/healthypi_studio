@@ -158,7 +158,8 @@ After finishing any feature implementation:
 2. Commit changes on the feature branch.
 3. Rebuild Graphify (`graphify update .` in repo, then merge parent graph).
 4. Update relevant docs (e.g. `docs/UPSTREAM_FEATURE_MATRIX.md`).
-5. Push to `origin` only after checks pass.
+5. Update all docs under `docs/` (including internal-use docs) for new/changed features.
+6. Push to `origin` only after checks pass.
 
 ## Session modes
 
