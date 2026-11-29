@@ -26,12 +26,42 @@ The existing per-lead PDF export stays as a fallback.
 | Grid | 5 mm solid red lines, 1 mm red dots at intersections |
 | Missing data | Never fabricate values or waveforms |
 
-Assumption: `6x1` means both source variants, limb leads (page 4) and chest
+Confirmed: `6x1` means both source variants, limb leads (page 4) and chest
 leads (page 5).
 
-Assumption: the phrase "PDF 2 examples" means the source report pack's
-page-per-format layout. If it means our current single-page export, this plan
-needs one change.
+Confirmed: pagination follows the PDF 1 source pack's page-per-format layout.
+
+Confirmed: V2-V6 are flat with an explicit reader note, on the normal grid.
+
+Confirmed: add height, weight, location, and comments to the patient/session
+fields.
+
+## Existing Baseline
+
+`RecordingExportService.exportToPDF` already contains a partial multi-page
+renderer from commits `c49e8be`, `797d7d7`, and `8c46e1b`:
+
+- 3x4 page with V4-V6 flat.
+- 6x2 page.
+- 6x1 limb page.
+- Gray dotted minor grid and gray 5 mm lines.
+- Correct 10 mm/mV amplitude factor.
+- Footer scale and page text.
+
+It still needs the work in this plan:
+
+- Red 5 mm lines and red 1 mm dots.
+- Timestamp-based x-axis and gap handling.
+- 2.5 s per column, not 10 s stretched across each cell.
+- 3x4 lead order with V1 only once, plus lead II rhythm strip.
+- Calibration pulse.
+- 6x1 chest page and summary page.
+- `Not recorded` labels.
+- Real header fields and honest footer.
+- Pagination at 50 mm/s.
+
+The uncommitted working-tree change that reverted this multi-page work was
+stashed, not committed.
 
 ## Geometry and Mapping
 
@@ -264,9 +294,9 @@ Footer:
 | Page rotation | Print/read orientation wrong | True landscape page, no rotation flag |
 | Large recordings | Memory and time | Report window capped at 10 s; metadata for totals |
 
-## Open Questions
+## Confirmed Decisions
 
-1. Does "pagination reports follow the PDF 2 examples" mean the source pack's
-   page-per-format layout, or the current single-page export?
-2. Confirm `6x1` means both limb and chest pages.
-3. Confirm the extra patient fields: height, weight, location, comments.
+1. Pagination follows the PDF 1 source pack's page-per-format layout.
+2. `6x1` includes both limb and chest pages.
+3. Add height, weight, location, and comments to Settings > Session.
+4. V2-V6 stay on the grid with flat baselines and a `Not recorded` label.
