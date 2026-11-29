@@ -32,11 +32,11 @@
 ## Phase 5: Integration and verification
 - [x] Task 5.1: Wire report pack into Records export
 - [x] Task 5.2: Golden PDF checks
-- [ ] Task 5.3: Analyze and test
-- [ ] Task 5.4: Update docs and feature matrix
-- [ ] Task 5.5: Rebuild Graphify
-- [ ] Task 5.6: Commit each task separately
+- [x] Task 5.3: Analyze and test
+- [x] Task 5.4: Update docs and feature matrix
+- [x] Task 5.5: Rebuild Graphify
+- [x] Task 5.6: Commit each task separately
 
 ## Checkpoints
-- [ ] Analyze/tests after each phase
-- [ ] Review rendered PDF against source pages 1, 4, 5, and 7
+- [x] Analyze/tests after each phase
+- [x] Review rendered PDF against source pages 1, 4, 5, and 7

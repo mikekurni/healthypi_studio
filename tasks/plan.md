@@ -275,10 +275,10 @@ Footer:
 - [x] Task 5.2: Golden PDF checks.
   - Page count, page size, title text, lead labels, `Not recorded` labels,
     footer text.
-- [ ] Task 5.3: Run `flutter analyze --no-fatal-infos` and `flutter test`.
-- [ ] Task 5.4: Update `docs/` and `docs/UPSTREAM_FEATURE_MATRIX.md`.
-- [ ] Task 5.5: Rebuild Graphify, repo and parent graph.
-- [ ] Task 5.6: Commit each task separately.
+- [x] Task 5.3: Run `flutter analyze --no-fatal-infos` and `flutter test`.
+- [x] Task 5.4: Update `docs/` and `docs/UPSTREAM_FEATURE_MATRIX.md`.
+- [x] Task 5.5: Rebuild Graphify, repo and parent graph.
+- [x] Task 5.6: Commit each task separately.
 
 ## Risks
 
