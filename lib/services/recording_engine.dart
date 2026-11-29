@@ -211,6 +211,11 @@ class RecordingEngine extends ChangeNotifier {
       _durationTimer?.cancel();
       _durationTimer = null;
 
+      // Mark stopped early so the data bridge stops forwarding samples.
+      _state = RecordingState.stopped;
+      _emitStatus();
+      notifyListeners();
+
       // Finalize and close file
       if (_fileWriter != null) {
         for (final event in _events) {
