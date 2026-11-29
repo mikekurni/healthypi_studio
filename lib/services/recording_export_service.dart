@@ -548,6 +548,7 @@ class RecordingExportService extends ChangeNotifier {
       await File(outputPath).writeAsBytes(bytes);
       _isExporting = false;
       notifyListeners();
+      debugPrint('📄 PDF exported to: $outputPath');
       return outputPath;
     } catch (e) {
       _error = e.toString();
