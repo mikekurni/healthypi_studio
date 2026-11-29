@@ -466,6 +466,7 @@ class _ChannelRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.hpi;
+    final settings = context.watch<StudioSettings>();
     final readout = ChannelReadout.of(data);
     final config = data.config;
 
@@ -494,6 +495,9 @@ class _ChannelRow extends StatelessWidget {
               color: color,
               strokeWidth: config.lineWidth == 0 ? thickness : config.lineWidth,
               gridDivisions: gridDivisions,
+              viewMode: settings.viewMode,
+              paperSpeedMmPerSec: settings.paperSpeedMmPerSec,
+              gainMmPerMv: settings.gainMmPerMv,
             ),
           ),
           Container(
@@ -708,6 +712,9 @@ class _FocusLayout extends StatelessWidget {
                             color: p.trace.forChannel(entries[i].key),
                             strokeWidth: entries[i].value.config.lineWidth,
                             gridDivisions: settings.gridDivisions,
+                            viewMode: settings.viewMode,
+                            paperSpeedMmPerSec: settings.paperSpeedMmPerSec,
+                            gainMmPerMv: settings.gainMmPerMv,
                           ),
                         ),
                         Positioned(

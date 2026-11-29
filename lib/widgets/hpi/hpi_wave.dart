@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../models/waveform_models.dart';
+import '../../shell/studio_settings.dart';
 import '../../theme/hpi_tokens.dart';
 
 /// Paints one channel's visible window straight out of its circular buffer.
@@ -23,6 +24,9 @@ class HpiWaveTrace extends StatefulWidget {
     required this.color,
     this.strokeWidth = 1.6,
     this.gridDivisions = 10,
+    this.viewMode = ViewMode.digital,
+    this.paperSpeedMmPerSec = 25,
+    this.gainMmPerMv = 10,
   });
 
   final ChannelData data;
@@ -30,6 +34,9 @@ class HpiWaveTrace extends StatefulWidget {
   final Color color;
   final double strokeWidth;
   final int gridDivisions;
+  final ViewMode viewMode;
+  final double paperSpeedMmPerSec;
+  final double gainMmPerMv;
 
   @override
   State<HpiWaveTrace> createState() => _HpiWaveTraceState();
@@ -75,6 +82,9 @@ class _HpiWaveTraceState extends State<HpiWaveTrace>
           strokeWidth: widget.strokeWidth,
           gridDivisions: widget.gridDivisions,
           gridColor: p.gridLine,
+          viewMode: widget.viewMode,
+          paperSpeedMmPerSec: widget.paperSpeedMmPerSec,
+          gainMmPerMv: widget.gainMmPerMv,
           repaint: _revision,
         ),
         size: Size.infinite,
@@ -91,6 +101,9 @@ class _TracePainter extends CustomPainter {
     required this.strokeWidth,
     required this.gridDivisions,
     required this.gridColor,
+    this.viewMode = ViewMode.digital,
+    this.paperSpeedMmPerSec = 25,
+    this.gainMmPerMv = 10,
     required super.repaint,
   });
 
@@ -100,6 +113,9 @@ class _TracePainter extends CustomPainter {
   final double strokeWidth;
   final int gridDivisions;
   final Color gridColor;
+  final ViewMode viewMode;
+  final double paperSpeedMmPerSec;
+  final double gainMmPerMv;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -109,9 +125,16 @@ class _TracePainter extends CustomPainter {
       final grid = Paint()
         ..color = gridColor
         ..strokeWidth = 1;
-      for (var i = 1; i < gridDivisions; i++) {
-        final x = size.width * i / gridDivisions;
+      final divisions = viewMode == ViewMode.conventional
+          ? gridDivisions * 2
+          : gridDivisions;
+      for (var i = 1; i < divisions; i++) {
+        final x = size.width * i / divisions;
         canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
+      }
+      if (viewMode == ViewMode.conventional) {
+        canvas.drawLine(Offset(0, size.height / 2),
+            Offset(size.width, size.height / 2), grid);
       }
     }
 
