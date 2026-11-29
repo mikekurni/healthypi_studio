@@ -1,7 +1,7 @@
 # Todo: Clinical ECG Report PDF
 
 ## Phase 0: Contract and fixtures
-- [ ] Task 0.1: Define report geometry constants and 12-lead map
+- [x] Task 0.1: Define report geometry constants and 12-lead map
 - [ ] Task 0.2: Add synthetic fixtures and failing tests
 
 ## Phase 1: Data preparation
