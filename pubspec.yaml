@@ -87,6 +87,7 @@ flutter:
 
   assets:
     - assets/brand/
+    - assets/demo_ecg.json
 
     # App icon. macOS and Windows compile their own copies in (the .appiconset
     # and the .ico), so these are here for Linux: the GTK runner has no icon

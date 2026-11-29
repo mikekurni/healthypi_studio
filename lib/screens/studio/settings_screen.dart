@@ -613,6 +613,8 @@ class _AboutCardState extends State<_AboutCard> {
           const HpiKeyValue('Firmware update', 'MCUmgr SMP'),
           const HpiKeyValue('Licence', 'MIT'),
           const HpiRule(),
+          HpiNote('Demo ECG data: PTB Diagnostic ECG Database (PhysioNet). '
+              'Goldberger AL, et al. Circulation. 2000.'),
           HpiNote('Research use only. Not a medical device and not for '
               'diagnosis.'),
           Row(
