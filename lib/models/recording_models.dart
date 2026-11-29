@@ -41,6 +41,7 @@ class RecordingConfig {
   final Duration preBufferDuration;
   final Duration autoSaveInterval;
   final bool enableEventMarkers;
+  final Duration? maxDuration;
 
   RecordingConfig({
     required this.sessionName,
@@ -52,6 +53,7 @@ class RecordingConfig {
     this.preBufferDuration = const Duration(seconds: 5),
     this.autoSaveInterval = const Duration(minutes: 1),
     this.enableEventMarkers = true,
+    this.maxDuration,
   });
 }
 

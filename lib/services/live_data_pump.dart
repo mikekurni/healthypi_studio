@@ -1,12 +1,15 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../controllers/channel_controller.dart';
 import '../models/waveform_models.dart';
 import '../theme/hpi_tokens.dart';
 import 'data_parser.dart';
+import 'ecg_leads.dart';
 import 'filter_integration_service.dart';
 import 'recording_data_bridge.dart';
 import 'recording_engine.dart';
@@ -42,6 +45,7 @@ class LiveDataPump extends ChangeNotifier with WidgetsBindingObserver {
   })  : _parser = dataParser,
         _usb = usb,
         _wifi = wifi,
+        _engine = recordingEngine,
         _throughput = throughput {
     _controller = ChannelController(
       initialSettings: ChartSettings(
@@ -66,6 +70,8 @@ class LiveDataPump extends ChangeNotifier with WidgetsBindingObserver {
     _usb.addListener(_onTransportChanged);
     _wifi.addListener(_onTransportChanged);
     _startSimulation();
+    _loadDemoData();
+    _syncRecordingIdentity();
     _vitalsTimer = Timer.periodic(const Duration(seconds: 1), (_) => _sampleVitals());
   }
 
@@ -84,6 +90,7 @@ class LiveDataPump extends ChangeNotifier with WidgetsBindingObserver {
   final DataParser _parser;
   final UsbSerialService _usb;
   final WifiSerialService _wifi;
+  final RecordingEngine _engine;
   final ThroughputMonitor _throughput;
 
   late final ChannelController _controller;
@@ -98,6 +105,13 @@ class LiveDataPump extends ChangeNotifier with WidgetsBindingObserver {
   int _packetIndex = 0;
   DateTime? _streamStart;
   final math.Random _random = math.Random();
+
+  // Real ECG demo data (PTBDB), loaded lazily.
+  List<double> _demoLeadI = const [];
+  List<double> _demoLeadII = const [];
+  List<double> _demoV1 = const [];
+  bool _demoLoaded = false;
+  Future<void>? _demoLoadFuture;
 
   final List<double> _hrTrend = [];
   final List<double> _spo2Trend = [];
@@ -242,12 +256,8 @@ class LiveDataPump extends ChangeNotifier with WidgetsBindingObserver {
   /// Einthoven's law and the Goldberger augmented leads, derived from the two
   /// limb leads the board measures. The third measured channel is V1, so Lead
   /// III has to be computed, never assumed to be on the wire.
-  static Map<String, double> derivedLeads(double leadI, double leadII) => {
-        'lead_iii': leadII - leadI,
-        'avr': -(leadI + leadII) / 2,
-        'avl': leadI - leadII / 2,
-        'avf': leadII - leadI / 2,
-      };
+  static Map<String, double> derivedLeads(double leadI, double leadII) =>
+      deriveLimbLeads(leadI, leadII);
 
   /// The per-channel detail line shown in the gutter: the channel's rate and
   /// unit, which are facts. It used to assert filter corners ('40 Hz LP') that
@@ -281,6 +291,7 @@ class LiveDataPump extends ChangeNotifier with WidgetsBindingObserver {
       _throughput.startMonitoring(_usb.isConnected ? 'usb' : 'wifi');
       debugPrint('✅ Acquisition source: device '
           '(${_usb.isConnected ? "USB 500 Hz" : "WiFi 250 Hz"})');
+      _syncRecordingIdentity();
       notifyListeners();
       return;
     }
@@ -293,6 +304,7 @@ class LiveDataPump extends ChangeNotifier with WidgetsBindingObserver {
       _throughput.stopAll();
       _startSimulation();
       debugPrint('📊 Acquisition source: simulated (no transport attached)');
+      _syncRecordingIdentity();
       notifyListeners();
       return;
     }
@@ -303,6 +315,13 @@ class LiveDataPump extends ChangeNotifier with WidgetsBindingObserver {
         _usb.isConnected ? _ecgSampleRate : _wifiSampleRate,
       );
     }
+  }
+
+  /// Demo data runs the same pipeline as a device, so the file must not claim
+  /// to have come off a board.
+  void _syncRecordingIdentity() {
+    _engine.deviceId =
+        isSimulated ? 'PortaCardio 6 (simulated)' : 'PortaCardio 6';
   }
 
   void _onParserData() {
@@ -418,7 +437,47 @@ class LiveDataPump extends ChangeNotifier with WidgetsBindingObserver {
     });
   }
 
+  Future<void> _loadDemoData() async {
+    if (_demoLoadFuture != null) return _demoLoadFuture;
+    _demoLoadFuture = () async {
+      try {
+        final raw = await rootBundle.loadString('assets/demo_ecg.json');
+        final json = jsonDecode(raw) as Map<String, dynamic>;
+        _demoLeadI = (json['leadI'] as List).cast<num>().map((e) => e.toDouble()).toList();
+        _demoLeadII = (json['leadII'] as List).cast<num>().map((e) => e.toDouble()).toList();
+        _demoV1 = (json['v1'] as List).cast<num>().map((e) => e.toDouble()).toList();
+        _demoLoaded = true;
+      } catch (_) {
+        _demoLoaded = false;
+      }
+    }();
+    return _demoLoadFuture;
+  }
+
   Map<String, double> _simulate(int index) {
+    if (_demoLoaded && _demoLeadI.isNotEmpty) {
+      final i = index % _demoLeadI.length;
+      final leadI = _demoLeadI[i];
+      final leadII = _demoLeadII[i % _demoLeadII.length];
+      final v1 = _demoV1[i % _demoV1.length];
+      final t = index / _ecgSampleRate;
+      final values = <String, double>{
+        'ecg1': leadI,
+        'ecg2': leadII,
+        'ecg3': v1,
+        'respiration': 150 * math.sin(2 * math.pi * 0.3 * t),
+        'eeg1': _simulateEeg(t, index, 1.5, 6.0, 10.0, 20.0, 0),
+        'eeg2': _simulateEeg(t, index, 1.6, 6.2, 10.1, 20.5, 10),
+      };
+      if (index % 4 == 0) {
+        final cycle = ((2 * math.pi * 1.2 * t) % (2 * math.pi)) / (2 * math.pi);
+        values['ppg'] = 100.0 * math.exp(-math.pow((cycle - 0.18) * 12, 2)) +
+            35.0 * math.exp(-math.pow((cycle - 0.45) * 10, 2)) +
+            1.5 * (_random.nextDouble() - 0.5);
+      }
+      values.addAll(derivedLeads(leadI, leadII));
+      return values;
+    }
     final t = index / _ecgSampleRate;
     final cycle = ((2 * math.pi * 1.2 * t) % (2 * math.pi)) / (2 * math.pi);
 

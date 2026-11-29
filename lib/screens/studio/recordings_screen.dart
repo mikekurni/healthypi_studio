@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/export_models.dart';
+import '../../shell/studio_settings.dart';
 import '../../services/recording_export_service.dart';
+import '../../models/recording_models.dart';
+import '../../services/recording_engine.dart';
 import '../../services/recording_file_service.dart';
 import '../../shell/screen_frame.dart';
 import '../../shell/studio_nav.dart';
@@ -41,10 +44,20 @@ class RecordingsScreenState extends State<RecordingsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<RecordingFileService>().loadRecordings();
     });
+    final engine = context.read<RecordingEngine>();
+    engine.addListener(_onEngineChanged);
+  }
+
+  void _onEngineChanged() {
+    if (!mounted) return;
+    if (context.read<RecordingEngine>().state == RecordingState.stopped) {
+      context.read<RecordingFileService>().loadRecordings();
+    }
   }
 
   @override
   void dispose() {
+    context.read<RecordingEngine>().removeListener(_onEngineChanged);
     _search.dispose();
     super.dispose();
   }
@@ -96,10 +109,27 @@ class RecordingsScreenState extends State<RecordingsScreen> {
         subtitle: '${files.totalRecordings} recordings · '
             '${formatBytes(files.totalSizeBytes)} on disk'
             '${_selected.isEmpty ? "" : " · ${_selected.length} selected"}',
-        action: HpiGhostButton(
-          label: 'Reveal folder',
-          icon: Icons.folder_open,
-          onPressed: _revealFolder,
+        action: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            HpiGhostButton(
+              label: 'Open record',
+              icon: Icons.folder_open,
+              onPressed: _revealFolder,
+            ),
+            const SizedBox(width: 8),
+            HpiGhostButton(
+              label: 'Open export',
+              icon: Icons.folder_open,
+              onPressed: _lastExportPath == null ? null : _revealExportFolder,
+            ),
+            const SizedBox(width: 8),
+            HpiGhostButton(
+              label: 'Export PDF',
+              icon: Icons.picture_as_pdf,
+              onPressed: _selected.isEmpty ? null : _exportPdf,
+            ),
+          ],
         ),
       ),
       child: ScreenColumns(
@@ -149,7 +179,7 @@ class RecordingsScreenState extends State<RecordingsScreen> {
       return ScreenEmptyState(
         icon: Icons.folder_off_outlined,
         title: 'No recordings yet',
-        message: 'Recordings land in ~/Documents/HealthyPi_Recordings. Start one '
+        message: 'Recordings land in ~/Documents/PortaCardio_Recordings. Start one '
             'from the Live screen and it will appear here when you stop.',
         action: HpiGhostButton(
           label: 'Rescan folder',
@@ -242,7 +272,17 @@ class RecordingsScreenState extends State<RecordingsScreen> {
         _ModalityFilter.ppg => 'ppg',
         _ModalityFilter.all => '',
       };
-      return r.channels.any((c) => c.toLowerCase().contains(needle));
+      // Match on the channel ids (stable) rather than the display names, which
+      // a user can rename and which never contained 'ecg' to begin with.
+      final ids = r.metadata?.channels.map((c) => c.id.toLowerCase()) ??
+          const <String>[];
+      final nameMatch = needle == 'ecg'
+          ? r.channels.any((c) {
+              final l = c.toLowerCase();
+              return l.contains('ecg') || l.contains('lead') || l.contains('v1');
+            })
+          : r.channels.any((c) => c.toLowerCase().contains(needle));
+      return ids.any((c) => c.contains(needle)) || nameMatch;
     }).toList();
     rows.sort((a, b) => _newestFirst
         ? b.createdAt.compareTo(a.createdAt)
@@ -279,6 +319,45 @@ class RecordingsScreenState extends State<RecordingsScreen> {
         '${targets.length == 1 ? "recording" : "recordings"} to CSV');
   }
 
+  Future<void> _exportPdf() async {
+    final exporter = context.read<RecordingExportService>();
+    final files = context.read<RecordingFileService>();
+    final settings = context.read<StudioSettings>();
+    final maxSeconds = switch (settings.recordingDurationPreset) {
+      RecordingDurationPreset.manual => 10,
+      RecordingDurationPreset.s10 => 10,
+      RecordingDurationPreset.s30 => 30,
+      RecordingDurationPreset.s60 => 60,
+    };
+    final targets =
+        files.recordings.where((r) => _selected.contains(r.filePath)).toList();
+
+    for (final target in targets) {
+      final base = target.fileName.replaceAll(RegExp(r'\.hpd$'), '');
+      var path = await exporter.exportClinicalReport(
+        inputFilePath: target.filePath,
+        outputFileName: '$base.pdf',
+        maxSeconds: 10,
+        paperSpeedMmPerSec: settings.paperSpeedMmPerSec,
+        gainMmPerMv: settings.gainMmPerMv,
+      );
+      path ??= await exporter.exportToPDF(
+        inputFilePath: target.filePath,
+        outputFileName: '$base.pdf',
+        maxSeconds: maxSeconds,
+      );
+      if (!mounted) return;
+      if (path == null) {
+        _toast(exporter.error ?? 'Export failed');
+        return;
+      }
+      setState(() => _lastExportPath = path);
+    }
+    if (!mounted) return;
+    _toast('Exported ${targets.length} '
+        '${targets.length == 1 ? "recording" : "recordings"} to PDF');
+  }
+
   Future<void> _confirmDelete(RecordingFileInfo file) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -307,6 +386,22 @@ class RecordingsScreenState extends State<RecordingsScreen> {
 
   Future<void> _revealFolder() async {
     final dir = await context.read<RecordingFileService>().getRecordingsDirectory();
+    if (!await dir.exists()) await dir.create(recursive: true);
+    if (Platform.isMacOS) {
+      await Process.run('open', [dir.path]);
+    } else if (Platform.isWindows) {
+      await Process.run('explorer', [dir.path]);
+    } else if (Platform.isLinux) {
+      await Process.run('xdg-open', [dir.path]);
+    } else if (mounted) {
+      _toast(dir.path);
+    }
+  }
+
+  Future<void> _revealExportFolder() async {
+    final path = _lastExportPath;
+    if (path == null) return;
+    final dir = Directory(path).parent;
     if (!await dir.exists()) await dir.create(recursive: true);
     if (Platform.isMacOS) {
       await Process.run('open', [dir.path]);

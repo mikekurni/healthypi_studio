@@ -247,11 +247,47 @@ class _StudioHomeState extends State<StudioHome> {
   Future<void> _toggleRecording() async {
     final engine = context.read<RecordingEngine>();
     final pump = context.read<LiveDataPump>();
+    final session = context.read<StudioSession>();
+    final settings = context.read<StudioSettings>();
+    debugPrint('Recording preset: ${settings.recordingDurationPreset}');
+    final maxDuration = switch (settings.recordingDurationPreset) {
+      RecordingDurationPreset.manual => null,
+      RecordingDurationPreset.s10 => const Duration(seconds: 10),
+      RecordingDurationPreset.s30 => const Duration(seconds: 30),
+      RecordingDurationPreset.s60 => const Duration(seconds: 60),
+    };
     if (engine.state == RecordingState.recording ||
         engine.state == RecordingState.paused) {
       await stopRecordingAndExport(context);
     } else {
-      await pump.controller.startRecording();
+      await pump.controller.startRecording(
+        subjectMetadata: SubjectMetadata(
+          subjectId: session.patientId.isNotEmpty
+              ? session.patientId
+              : session.sessionId,
+          age: session.age,
+          gender: session.gender.isNotEmpty ? session.gender : null,
+        ),
+        sessionMetadata: SessionMetadata(
+          protocolName: session.protocolNote.isNotEmpty
+              ? session.protocolNote
+              : session.sessionId,
+          location: session.location.isNotEmpty ? session.location : null,
+          operator: null,
+          notes: 'Session ${session.sessionId}',
+          customTags: {
+            if (session.patientName.isNotEmpty)
+              'patientName': session.patientName,
+            if (session.patientId.isNotEmpty) 'patientId': session.patientId,
+            if (session.height.isNotEmpty) 'height': session.height,
+            if (session.weight.isNotEmpty) 'weight': session.weight,
+            if (session.comments.isNotEmpty) 'comments': session.comments,
+            if (session.interpretation.isNotEmpty)
+              'interpretation': session.interpretation,
+          },
+        ),
+        maxDuration: maxDuration,
+      );
     }
   }
 }
@@ -319,6 +355,7 @@ class RecordButton extends StatelessWidget {
     final p = context.hpi;
     final engine = context.watch<RecordingEngine>();
     final pump = context.watch<LiveDataPump>();
+    final session = context.watch<StudioSession>();
     final recording = engine.state == RecordingState.recording ||
         engine.state == RecordingState.paused;
 
@@ -332,7 +369,39 @@ class RecordButton extends StatelessWidget {
         if (recording) {
           await stopRecordingAndExport(context);
         } else {
-          await pump.controller.startRecording();
+          await pump.controller.startRecording(
+        subjectMetadata: SubjectMetadata(
+          subjectId: session.patientId.isNotEmpty
+              ? session.patientId
+              : session.sessionId,
+          age: session.age,
+          gender: session.gender.isNotEmpty ? session.gender : null,
+        ),
+        sessionMetadata: SessionMetadata(
+          protocolName: session.protocolNote.isNotEmpty
+              ? session.protocolNote
+              : session.sessionId,
+          location: session.location.isNotEmpty ? session.location : null,
+          operator: null,
+          notes: 'Session ${session.sessionId}',
+          customTags: {
+            if (session.patientName.isNotEmpty)
+              'patientName': session.patientName,
+            if (session.patientId.isNotEmpty) 'patientId': session.patientId,
+            if (session.height.isNotEmpty) 'height': session.height,
+            if (session.weight.isNotEmpty) 'weight': session.weight,
+            if (session.comments.isNotEmpty) 'comments': session.comments,
+            if (session.interpretation.isNotEmpty)
+              'interpretation': session.interpretation,
+          },
+        ),
+        maxDuration: switch (context.read<StudioSettings>().recordingDurationPreset) {
+          RecordingDurationPreset.manual => null,
+          RecordingDurationPreset.s10 => const Duration(seconds: 10),
+          RecordingDurationPreset.s30 => const Duration(seconds: 30),
+          RecordingDurationPreset.s60 => const Duration(seconds: 60),
+        },
+      );
         }
       },
     );

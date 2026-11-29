@@ -36,6 +36,7 @@ class RecordingEngine extends ChangeNotifier {
 
   // Auto-save tracking
   Timer? _autoSaveTimer;
+  Timer? _durationTimer;
 
   // Event markers
   final List<EventMarker> _events = [];
@@ -58,6 +59,11 @@ class RecordingEngine extends ChangeNotifier {
   /// engine keeps no dependency on the transport. Stamped into the file header;
   /// empty when no board answered, never a placeholder version.
   String deviceFirmwareVersion = '';
+
+  /// Identity written into the file header. Demo data runs the same pipeline
+  /// as a device, so the label has to say which one produced the recording.
+  /// [LiveDataPump] keeps it in step with the acquisition source.
+  String deviceId = 'PortaCardio 6';
   Stream<RecordingStatus> get statusStream => _statusController.stream;
   Duration get elapsedTime {
     if (_recordingStartTime == null) return Duration.zero;
@@ -104,7 +110,7 @@ class RecordingEngine extends ChangeNotifier {
         // The firmware reports no serial over the stream or MCUmgr, so this
         // records the model. It is not a per-unit identifier and must not be
         // written as though it were.
-        deviceId: 'HealthyPi 6',
+        deviceId: deviceId,
         firmwareVersion: deviceFirmwareVersion,
         channels: config.channels,
         subjectMetadata: config.subjectMetadata,
@@ -125,6 +131,14 @@ class RecordingEngine extends ChangeNotifier {
       _autoSaveTimer = Timer.periodic(config.autoSaveInterval, (_) {
         _emitStatus();
       });
+
+      debugPrint('⏱️ Auto-stop maxDuration: ${config.maxDuration}');
+      if (config.maxDuration != null) {
+        _durationTimer = Timer(config.maxDuration!, () {
+          debugPrint('⏱️ Auto-stop firing');
+          unawaited(stopRecording());
+        });
+      }
 
       _emitStatus();
       notifyListeners();
@@ -194,10 +208,23 @@ class RecordingEngine extends ChangeNotifier {
     try {
       _autoSaveTimer?.cancel();
       _autoSaveTimer = null;
+      _durationTimer?.cancel();
+      _durationTimer = null;
+
+      // Mark stopped early so the data bridge stops forwarding samples.
+      _state = RecordingState.stopped;
+      _emitStatus();
+      notifyListeners();
 
       // Finalize and close file
       if (_fileWriter != null) {
-        await _fileWriter!.finalize();
+        for (final event in _events) {
+          await _fileWriter!.writeEvent(event);
+        }
+        await _fileWriter!.finalize(
+          recordingDuration: elapsedTime,
+          totalSamples: _samplesRecorded,
+        );
         // Keep the final size once the writer is gone.
         _fileSizeBytes = _fileWriter!.bytesWritten;
         _fileWriter = null;
@@ -359,7 +386,7 @@ class RecordingEngine extends ChangeNotifier {
   /// Generate full file path for recording
   Future<String> _generateFilePath() async {
     final directory = await getApplicationDocumentsDirectory();
-    final recordingsDir = Directory(path.join(directory.path, 'HealthyPi_Recordings'));
+    final recordingsDir = Directory(path.join(directory.path, 'PortaCardio_Recordings'));
 
     if (!await recordingsDir.exists()) {
       await recordingsDir.create(recursive: true);

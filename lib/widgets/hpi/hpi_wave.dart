@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../models/waveform_models.dart';
+import '../../shell/studio_settings.dart';
 import '../../theme/hpi_tokens.dart';
 
 /// Paints one channel's visible window straight out of its circular buffer.
@@ -23,6 +24,9 @@ class HpiWaveTrace extends StatefulWidget {
     required this.color,
     this.strokeWidth = 1.6,
     this.gridDivisions = 10,
+    this.viewMode = ViewMode.digital,
+    this.paperSpeedMmPerSec = 25,
+    this.gainMmPerMv = 10,
   });
 
   final ChannelData data;
@@ -30,6 +34,9 @@ class HpiWaveTrace extends StatefulWidget {
   final Color color;
   final double strokeWidth;
   final int gridDivisions;
+  final ViewMode viewMode;
+  final double paperSpeedMmPerSec;
+  final double gainMmPerMv;
 
   @override
   State<HpiWaveTrace> createState() => _HpiWaveTraceState();
@@ -75,6 +82,9 @@ class _HpiWaveTraceState extends State<HpiWaveTrace>
           strokeWidth: widget.strokeWidth,
           gridDivisions: widget.gridDivisions,
           gridColor: p.gridLine,
+          viewMode: widget.viewMode,
+          paperSpeedMmPerSec: widget.paperSpeedMmPerSec,
+          gainMmPerMv: widget.gainMmPerMv,
           repaint: _revision,
         ),
         size: Size.infinite,
@@ -91,6 +101,9 @@ class _TracePainter extends CustomPainter {
     required this.strokeWidth,
     required this.gridDivisions,
     required this.gridColor,
+    this.viewMode = ViewMode.digital,
+    this.paperSpeedMmPerSec = 25,
+    this.gainMmPerMv = 10,
     required super.repaint,
   });
 
@@ -100,6 +113,9 @@ class _TracePainter extends CustomPainter {
   final double strokeWidth;
   final int gridDivisions;
   final Color gridColor;
+  final ViewMode viewMode;
+  final double paperSpeedMmPerSec;
+  final double gainMmPerMv;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -109,9 +125,28 @@ class _TracePainter extends CustomPainter {
       final grid = Paint()
         ..color = gridColor
         ..strokeWidth = 1;
-      for (var i = 1; i < gridDivisions; i++) {
-        final x = size.width * i / gridDivisions;
+      final divisions = viewMode == ViewMode.conventional
+          ? gridDivisions * 2
+          : gridDivisions;
+      for (var i = 1; i < divisions; i++) {
+        final x = size.width * i / divisions;
         canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
+      }
+      if (viewMode == ViewMode.conventional) {
+        canvas.drawLine(Offset(0, size.height / 2),
+            Offset(size.width, size.height / 2), grid);
+        // Calibration pulse: 1 mV step at left margin.
+        final pulsePaint = Paint()
+          ..color = color
+          ..strokeWidth = 1.5;
+        final pulseX = 8.0;
+        final pulseH = 20.0 * (gainMmPerMv / 10.0);
+        canvas.drawLine(Offset(pulseX, size.height / 2),
+            Offset(pulseX, size.height / 2 - pulseH), pulsePaint);
+        canvas.drawLine(Offset(pulseX, size.height / 2 - pulseH),
+            Offset(pulseX + 6, size.height / 2 - pulseH), pulsePaint);
+        canvas.drawLine(Offset(pulseX + 6, size.height / 2 - pulseH),
+            Offset(pulseX + 6, size.height / 2), pulsePaint);
       }
     }
 
@@ -121,6 +156,7 @@ class _TracePainter extends CustomPainter {
 
     final wanted = (windowSeconds * data.samplingRate).round().clamp(2, capacity);
     final count = available < wanted ? available : wanted;
+    final windowSamples = wanted;
 
     // Vertical range: the channel's configured window, or the buffer's own
     // extent when the channel is autoscaling.
@@ -143,19 +179,39 @@ class _TracePainter extends CustomPainter {
     final stride = (count / (size.width * 2)).ceil().clamp(1, count);
     final path = Path();
     final start = data.writeIndex - count;
+    final penSlot = data.channelSampleIndex % windowSamples;
+    final gapSlots = windowSamples >= 4
+        ? ((12.0 / size.width) * windowSamples).round().clamp(1, windowSamples ~/ 4)
+        : 1;
     var first = true;
+    int? prevSlot;
+    var prevSkipped = false;
     for (var i = 0; i < count; i += stride) {
       final idx = (start + i + capacity * 2) % capacity;
-      final v = data.buffer[idx].value;
-      if (!v.isFinite) continue;
-      final x = size.width * (i / (count - 1));
+      final point = data.buffer[idx];
+      final v = point.value;
+      if (!v.isFinite) {
+        prevSkipped = true;
+        continue;
+      }
+      final slot = point.sampleIndex % windowSamples;
+      // Eraser gap ahead of the pen: leave grid visible.
+      if ((slot - penSlot + windowSamples) % windowSamples < gapSlots) {
+        prevSkipped = true;
+        continue;
+      }
+      final x = size.width * slot / windowSamples;
       final y = size.height - ((v - lo) / span) * size.height;
-      if (first) {
-        path.moveTo(x, y.clamp(-size.height, size.height * 2));
+      final clampedY = y.clamp(-size.height, size.height * 2);
+      final wrap = prevSlot != null && slot < prevSlot;
+      if (first || prevSkipped || wrap) {
+        path.moveTo(x, clampedY);
         first = false;
       } else {
-        path.lineTo(x, y.clamp(-size.height, size.height * 2));
+        path.lineTo(x, clampedY);
       }
+      prevSlot = slot;
+      prevSkipped = false;
     }
     if (first) return;
 

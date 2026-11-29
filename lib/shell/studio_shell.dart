@@ -236,19 +236,27 @@ class _SessionPill extends StatelessWidget {
     final nav = context.read<StudioNavController>();
     return Consumer<StudioSession>(
       builder: (context, session, _) => HpiChip(
-        onTap: () => nav.go(StudioDestination.settings),
+        onTap: () {
+          nav.settingsCategory.value = 'session';
+          nav.go(StudioDestination.settings);
+        },
         children: [
           Icon(Icons.badge_outlined, size: 15, color: p.textMuted),
           Text(
             session.sessionId,
             style: HpiText.control(p).copyWith(color: p.textPrimary),
           ),
-          if (session.hasSubject) ...[
+          if (session.hasPatient) ...[
             Text('·', style: TextStyle(color: p.textFaint, fontSize: 11)),
-            Text(session.subject, style: HpiText.control(p)),
+            Text(
+              session.patientName.isNotEmpty
+                  ? session.patientName
+                  : session.patientId,
+              style: HpiText.control(p),
+            ),
           ] else
             Text(
-              'no subject',
+              'no patient',
               style: HpiText.control(p).copyWith(color: p.textFaint),
             ),
           Icon(Icons.expand_more, size: 15, color: p.textFaint),

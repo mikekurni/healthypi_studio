@@ -51,6 +51,33 @@ class SettingsScreen extends StatefulWidget {
 class SettingsScreenState extends State<SettingsScreen> {
   _Category _category = _Category.appearance;
 
+  @override
+  void initState() {
+    super.initState();
+    final nav = context.read<StudioNavController>();
+    _apply(nav.settingsCategory.value);
+    nav.settingsCategory.addListener(_onSettingsCategoryChanged);
+  }
+
+  @override
+  void dispose() {
+    context.read<StudioNavController>().settingsCategory
+        .removeListener(_onSettingsCategoryChanged);
+    super.dispose();
+  }
+
+  void _onSettingsCategoryChanged() {
+    if (!mounted) return;
+    setState(() => _apply(context.read<StudioNavController>().settingsCategory.value));
+  }
+
+  void _apply(String name) {
+    _category = _Category.values.firstWhere(
+      (c) => c.name == name,
+      orElse: () => _Category.appearance,
+    );
+  }
+
   List<Widget> buildStatusItems(BuildContext context) {
     final p = context.hpi;
     final parser = context.watch<DataParser>();
@@ -75,7 +102,7 @@ class SettingsScreenState extends State<SettingsScreen> {
         children: [
           SizedBox(width: 190, child: _CategoryRail(
             category: _category,
-            onSelect: (c) => setState(() => _category = c),
+            onSelect: (c) => context.read<StudioNavController>().settingsCategory.value = c.name,
           )),
           const SizedBox(width: HpiMetrics.columnGap),
           Expanded(
@@ -275,10 +302,51 @@ class _AcquisitionCard extends StatelessWidget {
             ),
           ),
           HpiSettingRow(
+            title: 'Paper speed (conventional)',
+            control: HpiSegmented<double>(
+              height: 30,
+              segments: const [
+                HpiSegment(value: 25, label: '25'),
+                HpiSegment(value: 50, label: '50'),
+              ],
+              trailingNote: 'mm/s',
+              value: settings.paperSpeedMmPerSec,
+              onChanged: (v) => settings.paperSpeedMmPerSec = v,
+            ),
+          ),
+          HpiSettingRow(
+            title: 'Gain (conventional)',
+            control: HpiSegmented<double>(
+              height: 30,
+              segments: const [
+                HpiSegment(value: 5, label: '5'),
+                HpiSegment(value: 10, label: '10'),
+                HpiSegment(value: 20, label: '20'),
+              ],
+              trailingNote: 'mm/mV',
+              value: settings.gainMmPerMv,
+              onChanged: (v) => settings.gainMmPerMv = v,
+            ),
+          ),
+          HpiSettingRow(
             title: 'Auto-start streaming on connect',
             control: HpiToggle(
               value: settings.autoStartOnConnect,
               onChanged: (v) => settings.autoStartOnConnect = v,
+            ),
+          ),
+          HpiSettingRow(
+            title: 'Recording duration',
+            control: HpiSegmented<RecordingDurationPreset>(
+              height: 30,
+              segments: const [
+                HpiSegment(value: RecordingDurationPreset.manual, label: 'Manual'),
+                HpiSegment(value: RecordingDurationPreset.s10, label: '10s'),
+                HpiSegment(value: RecordingDurationPreset.s30, label: '30s'),
+                HpiSegment(value: RecordingDurationPreset.s60, label: '60s'),
+              ],
+              value: settings.recordingDurationPreset,
+              onChanged: (v) => settings.recordingDurationPreset = v,
             ),
           ),
           HpiSettingRow(
@@ -323,23 +391,47 @@ class _SessionCard extends StatefulWidget {
 
 class _SessionCardState extends State<_SessionCard> {
   late final TextEditingController _session;
-  late final TextEditingController _subject;
+  late final TextEditingController _patientName;
+  late final TextEditingController _patientId;
   late final TextEditingController _note;
+  late final TextEditingController _age;
+  late final TextEditingController _gender;
+  late final TextEditingController _height;
+  late final TextEditingController _weight;
+  late final TextEditingController _location;
+  late final TextEditingController _comments;
+  late final TextEditingController _interpretation;
 
   @override
   void initState() {
     super.initState();
     final s = context.read<StudioSession>();
     _session = TextEditingController(text: s.sessionId);
-    _subject = TextEditingController(text: s.subject);
+    _patientName = TextEditingController(text: s.patientName);
+    _patientId = TextEditingController(text: s.patientId);
     _note = TextEditingController(text: s.protocolNote);
+    _age = TextEditingController(text: s.age?.toString() ?? '');
+    _gender = TextEditingController(text: s.gender);
+    _height = TextEditingController(text: s.height);
+    _weight = TextEditingController(text: s.weight);
+    _location = TextEditingController(text: s.location);
+    _comments = TextEditingController(text: s.comments);
+    _interpretation = TextEditingController(text: s.interpretation);
   }
 
   @override
   void dispose() {
     _session.dispose();
-    _subject.dispose();
+    _patientName.dispose();
+    _patientId.dispose();
     _note.dispose();
+    _age.dispose();
+    _gender.dispose();
+    _height.dispose();
+    _weight.dispose();
+    _location.dispose();
+    _comments.dispose();
+    _interpretation.dispose();
     super.dispose();
   }
 
@@ -360,11 +452,61 @@ class _SessionCardState extends State<_SessionCard> {
             onChanged: (v) => session.sessionId = v,
           ),
           _Field(
-            label: 'Subject',
-            controller: _subject,
-            hint: 'A12',
+            label: 'Patient name',
+            controller: _patientName,
+            hint: 'Willy McKee',
             highlight: true,
-            onChanged: (v) => session.subject = v,
+            onChanged: (v) => session.patientName = v,
+          ),
+          _Field(
+            label: 'Patient ID',
+            controller: _patientId,
+            hint: '123123',
+            onChanged: (v) => session.patientId = v,
+          ),
+          _Field(
+            label: 'Age',
+            controller: _age,
+            hint: '61',
+            onChanged: (v) => session.age = int.tryParse(v),
+          ),
+          _Field(
+            label: 'Gender',
+            controller: _gender,
+            hint: 'M/F',
+            onChanged: (v) => session.gender = v,
+          ),
+          _Field(
+            label: 'Height',
+            controller: _height,
+            hint: '6 ft 3 in',
+            onChanged: (v) => session.height = v,
+          ),
+          _Field(
+            label: 'Weight',
+            controller: _weight,
+            hint: '223 lbs',
+            onChanged: (v) => session.weight = v,
+          ),
+          _Field(
+            label: 'Location',
+            controller: _location,
+            hint: 'Room 2',
+            onChanged: (v) => session.location = v,
+          ),
+          _Field(
+            label: 'Comments',
+            controller: _comments,
+            hint: 'Resting supine. No symptoms reported.',
+            lines: 3,
+            onChanged: (v) => session.comments = v,
+          ),
+          _Field(
+            label: 'Interpretation',
+            controller: _interpretation,
+            hint: 'Clinician interpretation',
+            lines: 3,
+            onChanged: (v) => session.interpretation = v,
           ),
           _Field(
             label: 'Protocol note',
@@ -376,7 +518,7 @@ class _SessionCardState extends State<_SessionCard> {
           HpiNote('Stamped into every recording and export header. Never leaves '
               'this machine.'),
           HpiNote(
-            'Shown as the pill in the top bar so the current subject is visible '
+            'Shown as the pill in the top bar so the current patient is visible '
             'from any screen.',
             color: p.textFaint,
           ),
@@ -450,7 +592,7 @@ class _StorageCard extends StatelessWidget {
           const SizedBox(height: 6),
           HpiSettingRow(
             title: 'Recording folder',
-            description: '~/Documents/HealthyPi_Recordings · '
+            description: '~/Documents/PortaCardio_Recordings · '
                 '${files.totalRecordings} files, '
                 '${formatBytes(files.totalSizeBytes)}',
             control: HpiGhostButton(
@@ -586,6 +728,8 @@ class _AboutCardState extends State<_AboutCard> {
           const HpiKeyValue('Firmware update', 'MCUmgr SMP'),
           const HpiKeyValue('Licence', 'MIT'),
           const HpiRule(),
+          HpiNote('Demo ECG data: PTB Diagnostic ECG Database (PhysioNet). '
+              'Goldberger AL, et al. Circulation. 2000.'),
           HpiNote('Research use only. Not a medical device and not for '
               'diagnosis.'),
           Row(
