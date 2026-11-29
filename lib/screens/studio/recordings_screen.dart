@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import '../../models/export_models.dart';
 import '../../shell/studio_settings.dart';
 import '../../services/recording_export_service.dart';
+import '../../models/recording_models.dart';
+import '../../services/recording_engine.dart';
 import '../../services/recording_file_service.dart';
 import '../../shell/screen_frame.dart';
 import '../../shell/studio_nav.dart';
@@ -42,10 +44,20 @@ class RecordingsScreenState extends State<RecordingsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<RecordingFileService>().loadRecordings();
     });
+    final engine = context.read<RecordingEngine>();
+    engine.addListener(_onEngineChanged);
+  }
+
+  void _onEngineChanged() {
+    if (!mounted) return;
+    if (context.read<RecordingEngine>().state == RecordingState.stopped) {
+      context.read<RecordingFileService>().loadRecordings();
+    }
   }
 
   @override
   void dispose() {
+    context.read<RecordingEngine>().removeListener(_onEngineChanged);
     _search.dispose();
     super.dispose();
   }
