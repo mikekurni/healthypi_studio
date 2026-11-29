@@ -30,6 +30,12 @@ void main() {
     }
   });
 
+  test('a supported lead can be marked unavailable by the series', () {
+    expect(ecgReportLeadLabelText(EcgLead.iii, available: false),
+        'III  Not recorded');
+    expect(ecgReportLeadLabelText(EcgLead.iii), 'III');
+  });
+
   test('missing label is dark red and available label is black', () {
     expect(ecgReportMissingLabelColor.red, greaterThan(0.5));
     expect(ecgReportMissingLabelColor.green, lessThan(0.3));

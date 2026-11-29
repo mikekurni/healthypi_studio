@@ -18,7 +18,7 @@
 
 ## Phase 3: Pages
 - [x] Task 3.1: 3x4 simultaneous page with rhythm strip
-- [ ] Task 3.2: 6x1 limb page
+- [x] Task 3.2: 6x1 limb page
 - [ ] Task 3.3: 6x1 chest page
 - [ ] Task 3.4: Summary page
 - [ ] Task 3.5: Pagination at 50 mm/s

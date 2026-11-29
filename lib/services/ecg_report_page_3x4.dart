@@ -1,13 +1,9 @@
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import 'ecg_report_baseline.dart';
-import 'ecg_report_calibration.dart';
-import 'ecg_report_grid.dart';
-import 'ecg_report_labels.dart';
+import 'ecg_report_cell.dart';
 import 'ecg_report_layout.dart';
 import 'ecg_report_series.dart';
-import 'ecg_report_trace_renderer.dart';
 
 /// One lead cell on the 3x4 page.
 class EcgReport3x4Cell {
@@ -119,10 +115,17 @@ pw.Page ecgReport3x4Page({
                             column < kEcgReportColumnCount;
                             column++)
                           pw.Expanded(
-                            child: _leadCell(
+                            child: ecgReportLeadCell(
                               series: series,
-                              cell: layout
-                                  .leadCells[row * kEcgReportColumnCount + column],
+                              lead: layout
+                                  .leadCells[row * kEcgReportColumnCount + column]
+                                  .lead,
+                              startSeconds: layout
+                                  .leadCells[row * kEcgReportColumnCount + column]
+                                  .startSeconds,
+                              endSeconds: layout
+                                  .leadCells[row * kEcgReportColumnCount + column]
+                                  .endSeconds,
                               font: font,
                               speedMmPerSec: speedMmPerSec,
                               gainMmPerMv: gainMmPerMv,
@@ -133,9 +136,11 @@ pw.Page ecgReport3x4Page({
                     ),
                   ),
                 pw.Expanded(
-                  child: _leadCell(
+                  child: ecgReportLeadCell(
                     series: series,
-                    cell: layout.rhythm,
+                    lead: layout.rhythm.lead,
+                    startSeconds: layout.rhythm.startSeconds,
+                    endSeconds: layout.rhythm.endSeconds,
                     font: font,
                     speedMmPerSec: speedMmPerSec,
                     gainMmPerMv: gainMmPerMv,
@@ -168,76 +173,3 @@ pw.Widget _defaultHeader(pw.Font font) => pw.Column(
         ),
       ],
     );
-
-pw.Widget _leadCell({
-  required EcgReportSeries series,
-  required EcgReport3x4Cell cell,
-  required pw.Font font,
-  required double speedMmPerSec,
-  required double gainMmPerMv,
-  required bool showCalibration,
-}) {
-  return pw.Stack(
-    children: [
-      pw.Positioned.fill(
-        child: pw.CustomPaint(
-          painter: (canvas, size) {
-            final fullCell = EcgReportCellRect(
-              leftPt: 0,
-              bottomPt: 0,
-              widthPt: size.x,
-              heightPt: size.y,
-            );
-            paintEcgReportGrid(canvas, size);
-
-            final pulseWidth =
-                showCalibration ? ecgReportCalibrationWidthPt(speedMmPerSec) : 0.0;
-            final traceLeft = pulseWidth < size.x ? pulseWidth : 0.0;
-            final traceCell = EcgReportCellRect(
-              leftPt: traceLeft,
-              bottomPt: 0,
-              widthPt: size.x - traceLeft,
-              heightPt: size.y,
-            );
-
-            paintEcgReportTrace(
-              canvas,
-              series,
-              lead: cell.lead,
-              cell: traceCell,
-              startSeconds: cell.startSeconds,
-              endSeconds: cell.endSeconds,
-              speedMmPerSec: speedMmPerSec,
-              gainMmPerMv: gainMmPerMv,
-            );
-
-            if (showCalibration) {
-              final baselineMv = series.baselineMv(
-                cell.lead,
-                startSeconds: cell.startSeconds,
-                endSeconds: cell.endSeconds,
-              );
-              final baselinePt = ecgReportBaselinePt(
-                cellCenterPt: fullCell.centerPt,
-                baselineMv: baselineMv,
-                gainMmPerMv: gainMmPerMv,
-              );
-              paintEcgReportCalibrationPulse(
-                canvas,
-                fullCell,
-                baselinePt: baselinePt,
-                speedMmPerSec: speedMmPerSec,
-                gainMmPerMv: gainMmPerMv,
-              );
-            }
-          },
-        ),
-      ),
-      pw.Positioned(
-        left: 2,
-        top: 2,
-        child: ecgReportLeadLabel(lead: cell.lead, font: font),
-      ),
-    ],
-  );
-}
