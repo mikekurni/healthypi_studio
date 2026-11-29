@@ -1,38 +1,34 @@
-# Implementation Plan: Dual ECG Views and Paper-Like PDF Export
+# Implementation Plan: Paper-Like PDF Export and Recording Duration Preset
 
 ## Overview
-Add two Live view modes: Digital (current sweep/eraser) and Conventional
-(paper-speed emulation with mm/mV grid and gain). Add settings for paper speed
-and gain, a view toggle, and paper-like PDF export from recordings.
+Enhance PDF export to render conventional ECG paper (grid + per-lead waveforms including computed leads) and add a recording duration preset with auto-stop.
 
 ## Architecture Decisions
-- Keep raw recording unchanged; conventional rendering is display/export only.
-- Add `viewMode`, `paperSpeedMmPerSec`, `gainMmPerMv` to `StudioSettings`.
-- Reuse `HpiWaveTrace` with a mode flag or a new `_ConventionalTracePainter`.
-- PDF export uses existing recording data; no new storage format.
+- Keep raw recording unchanged; PDF is display/export only.
+- Add `recordingDurationPreset` to StudioSettings (manual/10/30/60 s).
+- Recording engine auto-stops when preset duration reached.
+- PDF uses first N seconds (preset or 10 s) to limit size.
 
 ## Task List
 
-### Phase 1: Settings and view toggle
-- [ ] Task 1: Add view mode and paper settings to StudioSettings.
-- [ ] Task 2: Add Digital/Conventional toggle in Live toolbar.
+### Phase 1: Recording duration preset
+- [ ] Task 1: Add preset enum and setting.
+- [ ] Task 2: Auto-stop recording at preset duration.
 
-### Phase 2: Conventional view
-- [ ] Task 3: Implement conventional painter with paper grid and gain.
-- [ ] Task 4: Add calibration pulse indicator.
+### Phase 2: Paper PDF rendering
+- [ ] Task 3: Draw conventional grid in PDF.
+- [ ] Task 4: Plot per-lead waveforms (measured + computed).
+- [ ] Task 5: Add calibration pulse and labels.
 
-### Phase 3: PDF export
-- [ ] Task 5: Generate paper-like PDF from recorded data.
-- [ ] Task 6: Add export action in Records.
-
-### Checkpoints
-- [ ] Analyze/tests pass after each phase.
+### Phase 3: Integration
+- [ ] Task 6: Use preset duration for export length.
+- [ ] Task 7: Update settings UI and docs.
 
 ## Risks
 | Risk | Impact | Mitigation |
 |------|--------|------------|
-| Performance | Medium | Reuse painter, no heavy new loops |
-| Export size | Medium | Limit duration/pages |
+| Long recordings huge PDF | Medium | Limit to preset/10 s |
+| Auto-stop reliability | Medium | Timer in recording engine |
 
 ## Open Questions
-- Default view mode? (Digital recommended)
+- Default preset: 10 s.

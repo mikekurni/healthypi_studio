@@ -1,16 +1,17 @@
 # Todo
 
-## Phase 1: Settings and view toggle
-- [x] Task 1: Add view mode and paper settings
-- [x] Task 2: Add view toggle in Live toolbar
+## Phase 1: Recording duration preset
+- [ ] Task 1: Add preset enum and setting
+- [ ] Task 2: Auto-stop recording at preset duration
 
-## Phase 2: Conventional view
-- [x] Task 3: Implement conventional painter
-- [x] Task 4: Calibration pulse
+## Phase 2: Paper PDF rendering
+- [ ] Task 3: Draw conventional grid in PDF
+- [ ] Task 4: Plot per-lead waveforms
+- [ ] Task 5: Calibration pulse and labels
 
-## Phase 3: PDF export
-- [x] Task 5: Paper-like PDF export
-- [x] Task 6: Export action in Records
+## Phase 3: Integration
+- [ ] Task 6: Use preset duration for export length
+- [ ] Task 7: Update settings UI and docs
 
 ## Checkpoints
-- [x] Analyze/tests after each phase
+- [ ] Analyze/tests after each phase
