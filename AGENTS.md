@@ -151,7 +151,14 @@ This section is mandatory for future work.
   - Push finished features to `origin/main` only after checks pass.
   - Keep commits clean, modular, and ready for a future upstream PR.
 
-## Session modes
+## Feature completion workflow
+
+After finishing any feature implementation:
+1. Run `flutter analyze --no-fatal-infos` and `flutter test`.
+2. Commit changes on the feature branch.
+3. Rebuild Graphify (`graphify update .` in repo, then merge parent graph).
+4. Update relevant docs (e.g. `docs/UPSTREAM_FEATURE_MATRIX.md`).
+5. Push to `origin` only after checks pass.
 
 - **caveman** (terse chat replies) and **ponytail full** (smallest complete change)
   are auto-activated by global OpenCode plugins. No per-directory action needed.
