@@ -6,6 +6,9 @@ enum GridDensityPref { fine, standard, off }
 /// Live view mode.
 enum ViewMode { digital, conventional }
 
+/// Recording duration preset.
+enum RecordingDurationPreset { manual, s10, s30, s60 }
+
 /// Mains frequency drives every notch stage on every modality — set once per
 /// region rather than per filter.
 enum MainsFrequency {
@@ -79,6 +82,7 @@ class StudioSettings extends ChangeNotifier {
   String _fileNamePattern = 'recording_{session}_{date}_{time}.hpd';
   bool _autoExportAfterRecording = false;
   bool _keepRawInExports = true;
+  RecordingDurationPreset _recordingDurationPreset = RecordingDurationPreset.manual;
 
   ThemeMode get themeMode => _themeMode;
   GridDensityPref get gridDensity => _gridDensity;
@@ -97,6 +101,7 @@ class StudioSettings extends ChangeNotifier {
   String get fileNamePattern => _fileNamePattern;
   bool get autoExportAfterRecording => _autoExportAfterRecording;
   bool get keepRawInExports => _keepRawInExports;
+  RecordingDurationPreset get recordingDurationPreset => _recordingDurationPreset;
 
   /// Grid divisions across the visible window for the current density.
   int get gridDivisions => switch (_gridDensity) {
@@ -141,6 +146,8 @@ class StudioSettings extends ChangeNotifier {
           _autoExportAfterRecording == value);
   set keepRawInExports(bool value) =>
       _set(() => _keepRawInExports = value, _keepRawInExports == value);
+  set recordingDurationPreset(RecordingDurationPreset value) =>
+      _set(() => _recordingDurationPreset = value, _recordingDurationPreset == value);
 
   void _set(VoidCallback apply, bool unchanged) {
     if (unchanged) return;
