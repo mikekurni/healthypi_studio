@@ -11,16 +11,16 @@ Replicate a conventional ECG report PDF with 3x4 lead layout, metadata header, m
 ## Task List
 
 ### Phase 1: Session metadata UI
-- [ ] Task 1: Add patient/session fields in Settings > Session.
+- [x] Task 1: Add patient/session fields in Settings > Session.
 
 ### Phase 2: Report layout
-- [ ] Task 2: Implement 3x4 lead grid page.
-- [ ] Task 3: Add header metadata and measurements.
-- [ ] Task 4: Add footer scale/filters/page numbers.
+- [x] Task 2: Implement 3x4 lead grid page.
+- [x] Task 3: Add header metadata and measurements.
+- [x] Task 4: Add footer scale/filters/page numbers.
 
 ### Phase 3: Integration
-- [ ] Task 5: Wire report export to Records.
-- [ ] Task 6: Update docs.
+- [x] Task 5: Wire report export to Records.
+- [x] Task 6: Update docs.
 
 ## Risks
 | Risk | Impact | Mitigation |
