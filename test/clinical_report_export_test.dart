@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:healthypi_studio/models/recording_models.dart';
 import 'package:healthypi_studio/services/biosignal_file_writer.dart';
+import 'package:healthypi_studio/services/filter_chain_controller.dart';
 import 'package:healthypi_studio/services/recording_export_service.dart';
 
 void main() {
@@ -71,6 +72,13 @@ void main() {
       outputDirectory: tmp,
       paperSpeedMmPerSec: 25,
       gainMmPerMv: 10,
+      filterSpec: const EcgFilterSpec(
+        enabled: true,
+        highPassHz: 0.5,
+        lowPassHz: 40,
+        notchEnabled: true,
+        mainsHz: 50,
+      ),
     );
 
     expect(path, isNotNull);

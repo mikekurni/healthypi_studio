@@ -7,6 +7,7 @@ import '../../models/export_models.dart';
 import '../../shell/studio_settings.dart';
 import '../../services/recording_export_service.dart';
 import '../../models/recording_models.dart';
+import '../../services/filter_chain_controller.dart';
 import '../../services/recording_engine.dart';
 import '../../services/recording_file_service.dart';
 import '../../shell/screen_frame.dart';
@@ -323,6 +324,7 @@ class RecordingsScreenState extends State<RecordingsScreen> {
     final exporter = context.read<RecordingExportService>();
     final files = context.read<RecordingFileService>();
     final settings = context.read<StudioSettings>();
+    final filterController = context.read<FilterChainController>();
     final maxSeconds = switch (settings.recordingDurationPreset) {
       RecordingDurationPreset.manual => 10,
       RecordingDurationPreset.s10 => 10,
@@ -341,6 +343,7 @@ class RecordingsScreenState extends State<RecordingsScreen> {
         paperSpeedMmPerSec: settings.paperSpeedMmPerSec,
         gainMmPerMv: settings.gainMmPerMv,
         metricUnits: settings.metricUnits,
+        filterSpec: filterController.ecgForMains(settings.mains.hz),
       );
       path ??= await exporter.exportToPDF(
         inputFilePath: target.filePath,

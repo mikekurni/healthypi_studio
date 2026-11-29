@@ -6,33 +6,43 @@ import '../controllers/channel_controller.dart';
 /// Filter integration service for the recording pipeline
 /// Handles applying filters to real-time data streams
 class FilterIntegrationService {
-  /// Active filters per channel
-  final Map<String, DigitalFilter?> _activeFilters = {};
+  /// Active filter chain per channel, applied in order.
+  final Map<String, List<DigitalFilter>> _activeFilters = {};
 
-  /// Filter designs per channel
-  final Map<String, FilterDesign?> _filterDesigns = {};
+  /// Filter designs per channel, in the same order as the chain.
+  final Map<String, List<FilterDesign>> _filterDesigns = {};
 
   /// Whether filtering is enabled
   bool _filteringEnabled = false;
 
   /// Constructor
-  FilterIntegrationService({
-    bool filteringEnabled = false,
-  }) : _filteringEnabled = filteringEnabled;
+  FilterIntegrationService({bool filteringEnabled = false})
+    : _filteringEnabled = filteringEnabled;
 
   // ============= GETTERS =============
 
   /// Check if filtering is enabled
   bool get isFilteringEnabled => _filteringEnabled;
 
-  /// Get active filter for channel
-  DigitalFilter? getActiveFilter(String channelId) => _activeFilters[channelId];
+  /// First active filter for a channel, or null.
+  DigitalFilter? getActiveFilter(String channelId) {
+    final chain = _activeFilters[channelId];
+    return chain == null || chain.isEmpty ? null : chain.first;
+  }
 
-  /// Get filter design for channel
-  FilterDesign? getFilterDesign(String channelId) => _filterDesigns[channelId];
+  /// First filter design for a channel, or null.
+  FilterDesign? getFilterDesign(String channelId) {
+    final designs = _filterDesigns[channelId];
+    return designs == null || designs.isEmpty ? null : designs.first;
+  }
 
-  /// Check if channel has active filter
-  bool hasActiveFilter(String channelId) => _activeFilters[channelId] != null;
+  /// All filter designs for a channel, in order.
+  List<FilterDesign> getFilterDesigns(String channelId) =>
+      List.unmodifiable(_filterDesigns[channelId] ?? const []);
+
+  /// Check if channel has an active filter chain.
+  bool hasActiveFilter(String channelId) =>
+      _activeFilters[channelId]?.isNotEmpty ?? false;
 
   // ============= FILTER MANAGEMENT =============
 
@@ -41,63 +51,70 @@ class FilterIntegrationService {
     _filteringEnabled = enabled;
   }
 
-  /// Apply filter to a channel
-  void applyFilterToChannel(String channelId, FilterDesign filterDesign) {
-    try {
-      // Validate filter design first
-      final validationError = filterDesign.validate();
+  /// Replace a channel's filter chain. Stages run in list order.
+  void setChannelChain(String channelId, List<FilterDesign> designs) {
+    final filters = <DigitalFilter>[];
+    final accepted = <FilterDesign>[];
+
+    for (final design in designs) {
+      final validationError = design.validate();
       if (validationError != null) {
-        debugPrint('❌ Filter validation failed for $channelId: $validationError');
-        debugPrint('   Filter: ${filterDesign.type}, cutoff=${filterDesign.cutoffLow}, order=${filterDesign.order}, fs=${filterDesign.samplingRate}');
-        return;
+        debugPrint(
+          '❌ Filter validation failed for $channelId: $validationError',
+        );
+        continue;
       }
 
-      final coefficients = filterDesign.designFilter();
-
-      // Debug: Print filter coefficients
-      debugPrint('📊 Filter coefficients for $channelId:');
-      debugPrint('   Type: ${coefficients.type}, Order: ${coefficients.order}');
-      debugPrint('   Gain: ${coefficients.gain}');
-      debugPrint('   Sections: ${coefficients.numSections}');
-      for (int i = 0; i < coefficients.sos.length; i++) {
-        final s = coefficients.sos[i];
-        debugPrint('   SOS[$i]: b=[${s[0].toStringAsFixed(6)}, ${s[1].toStringAsFixed(6)}, ${s[2].toStringAsFixed(6)}] a=[${s[3].toStringAsFixed(6)}, ${s[4].toStringAsFixed(6)}, ${s[5].toStringAsFixed(6)}]');
-      }
-
-      // Check for invalid coefficients
-      bool hasInvalidCoeffs = false;
-      for (final section in coefficients.sos) {
-        for (final coeff in section) {
-          if (coeff.isNaN || coeff.isInfinite || coeff.abs() > 1e10) {
-            hasInvalidCoeffs = true;
-            break;
+      try {
+        final coefficients = design.designFilter();
+        var invalid =
+            coefficients.gain.isNaN ||
+            coefficients.gain.isInfinite ||
+            coefficients.gain.abs() > 1e10;
+        for (final section in coefficients.sos) {
+          for (final coefficient in section) {
+            if (coefficient.isNaN ||
+                coefficient.isInfinite ||
+                coefficient.abs() > 1e10) {
+              invalid = true;
+              break;
+            }
           }
+          if (invalid) break;
         }
+        if (invalid) {
+          debugPrint('❌ Filter has invalid coefficients - not applying');
+          continue;
+        }
+        filters.add(DigitalFilter(coefficients));
+        accepted.add(design);
+      } catch (e) {
+        debugPrint('❌ Error applying filter to $channelId: $e');
       }
-      if (coefficients.gain.isNaN || coefficients.gain.isInfinite || coefficients.gain.abs() > 1e10) {
-        hasInvalidCoeffs = true;
-      }
-
-      if (hasInvalidCoeffs) {
-        debugPrint('❌ Filter has invalid coefficients (NaN/Inf/too large) - not applying');
-        return;
-      }
-
-      final filter = DigitalFilter(coefficients);
-      _activeFilters[channelId] = filter;
-      _filterDesigns[channelId] = filterDesign;
-      debugPrint('✅ Filter applied to $channelId: ${filterDesign.type} @ ${filterDesign.cutoffLow} Hz');
-    } catch (e, stackTrace) {
-      debugPrint('❌ Error applying filter to $channelId: $e');
-      debugPrint('   Filter: ${filterDesign.type}, cutoff=${filterDesign.cutoffLow}, order=${filterDesign.order}, fs=${filterDesign.samplingRate}');
-      debugPrint('   Stack: ${stackTrace.toString().split('\n').take(3).join('\n')}');
     }
+
+    if (accepted.isEmpty) {
+      removeFilterFromChannel(channelId);
+      return;
+    }
+
+    _activeFilters[channelId] = filters;
+    _filterDesigns[channelId] = accepted;
+    debugPrint(
+      '✅ Filter chain applied to $channelId: '
+      '${accepted.map((d) => d.type.name).join(' → ')}',
+    );
   }
 
-  /// Remove filter from a channel
+  /// Apply one filter to a channel, replacing any existing chain.
+  void applyFilterToChannel(String channelId, FilterDesign filterDesign) {
+    setChannelChain(channelId, [filterDesign]);
+  }
+
+  /// Remove filter from a channel.
   void removeFilterFromChannel(String channelId) {
-    _activeFilters[channelId] = null;
-    _filterDesigns[channelId] = null;
+    _activeFilters.remove(channelId);
+    _filterDesigns.remove(channelId);
   }
 
   /// Clear all filters
@@ -115,62 +132,77 @@ class FilterIntegrationService {
 
   // ============= SAMPLE PROCESSING =============
 
-  /// Process a sample through the filter chain
+  /// Process a sample through every filter in the channel chain.
   double processSample(String channelId, double sample) {
     if (!_filteringEnabled) return sample;
 
-    final filter = _activeFilters[channelId];
-    if (filter == null) return sample;
+    final chain = _activeFilters[channelId];
+    if (chain == null || chain.isEmpty) return sample;
 
     try {
-      final result = filter.processSample(sample);
-      // Check for filter instability (NaN/Infinity)
-      if (result.isNaN || result.isInfinite) {
-        // Reset filter state to recover from instability
-        filter.reset();
-        return sample; // Pass through unfiltered
+      var result = sample;
+      for (final filter in chain) {
+        result = filter.processSample(result);
+        if (result.isNaN || result.isInfinite) {
+          for (final stage in chain) {
+            stage.reset();
+          }
+          return sample;
+        }
       }
       return result;
     } catch (e) {
       debugPrint('⚠️ Filter error on $channelId: $e');
-      return sample; // Pass through unfiltered on error
+      return sample;
     }
   }
 
-  /// Process multiple samples
+  /// Process multiple samples through the channel chain.
   List<double> processSamples(String channelId, List<double> samples) {
     if (!_filteringEnabled) return samples;
 
-    final filter = _activeFilters[channelId];
-    if (filter == null) return samples;
+    final chain = _activeFilters[channelId];
+    if (chain == null || chain.isEmpty) return samples;
 
-    return samples.map((s) => filter.processSample(s)).toList();
+    var output = samples;
+    for (final filter in chain) {
+      output = output.map((s) => filter.processSample(s)).toList();
+    }
+    return output;
   }
 
-  /// Process batch of samples offline (with optional zero-phase)
+  /// Process batch of samples offline (with optional zero-phase).
   List<double> processBatch(
     String channelId,
     List<double> samples, {
     bool zeroPhase = false,
   }) {
-    final design = _filterDesigns[channelId];
-    if (design == null) return samples;
+    final designs = _filterDesigns[channelId];
+    if (designs == null || designs.isEmpty) return samples;
 
-    return OfflineFilter.apply(samples, design, zeroPhase: zeroPhase);
+    return OfflineFilter.applyFilterChain(
+      samples,
+      designs,
+      zeroPhase: zeroPhase,
+    );
   }
 
   // ============= FILTER INFO =============
 
-  /// Get filter information string for display
+  /// Get filter information string for display.
   String getFilterInfo(String channelId) {
-    final design = _filterDesigns[channelId];
-    if (design == null) return 'No filter';
+    final designs = _filterDesigns[channelId];
+    if (designs == null || designs.isEmpty) return 'No filter';
 
-    final high = design.cutoffHigh != null
-        ? ' - ${design.cutoffHigh!.toStringAsFixed(2)}'
-        : '';
-    return '${design.type.name.toUpperCase()} @'
-        ' ${design.cutoffLow.toStringAsFixed(2)}$high Hz (Order ${design.order})';
+    return designs
+        .map((design) {
+          final high = design.cutoffHigh != null
+              ? ' - ${design.cutoffHigh!.toStringAsFixed(2)}'
+              : '';
+          return '${design.type.name.toUpperCase()} @'
+              ' ${design.cutoffLow.toStringAsFixed(2)}$high Hz';
+        })
+        .join(' → ');
   }
 
   /// Get all active filters info
@@ -228,8 +260,10 @@ class FilteredDataBridge {
 
     final filteredValues = <String, double>{};
     for (final entry in channelValues.entries) {
-      filteredValues[entry.key] =
-          filterService.processSample(entry.key, entry.value);
+      filteredValues[entry.key] = filterService.processSample(
+        entry.key,
+        entry.value,
+      );
     }
     channelController.addDataPointsSync(filteredValues);
   }

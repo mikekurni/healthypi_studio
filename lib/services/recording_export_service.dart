@@ -10,10 +10,12 @@ import '../models/export_models.dart';
 import '../models/recording_models.dart';
 import 'biosignal_file_reader.dart';
 import 'data_parser.dart';
+import 'ecg_report_filtering.dart';
 import 'ecg_report_pack.dart';
 import 'ecg_report_reader.dart';
 import 'ecg_report_series.dart';
 import 'ecg_report_summary_page.dart';
+import 'filter_chain_controller.dart';
 
 /// Service for exporting .hpd recording files to various formats
 class RecordingExportService extends ChangeNotifier {
@@ -402,6 +404,7 @@ class RecordingExportService extends ChangeNotifier {
     required double paperSpeedMmPerSec,
     required double gainMmPerMv,
     bool metricUnits = true,
+    EcgFilterSpec? filterSpec,
   }) async {
     _isExporting = true;
     _exportProgress = 0;
@@ -424,16 +427,24 @@ class RecordingExportService extends ChangeNotifier {
 
       _currentOperation = 'Building ECG report...';
       notifyListeners();
-      final series = buildEcgReportSeries(window);
+      var series = buildEcgReportSeries(window);
       if (!series.leads.values.any((lead) => lead.available)) {
         throw Exception('Recording has no ECG leads');
       }
+
+      final filterDesigns = filterSpec?.designsFor(window.sampleRate) ?? const [];
+      if (filterDesigns.isNotEmpty) {
+        series = applyEcgReportFilter(series, designs: filterDesigns);
+      }
+      final filterDescription =
+          filterDesigns.isEmpty ? 'None' : filterSpec!.label;
+
       final summary = EcgReportSummary.fromSeries(
         series: series,
         window: window,
         paperSpeedMmPerSec: paperSpeedMmPerSec,
         gainMmPerMv: gainMmPerMv,
-        filterDescription: 'None',
+        filterDescription: filterDescription,
         metricUnits: metricUnits,
       );
 
