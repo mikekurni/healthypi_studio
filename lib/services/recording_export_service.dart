@@ -412,75 +412,124 @@ class RecordingExportService extends ChangeNotifier {
       final name = outputFileName ?? '${path.basenameWithoutExtension(inputFilePath)}.pdf';
       final outputPath = path.join(exportDir.path, name);
 
+      // Read first ~10s of samples for plotting.
+      final samplesByChannel = <String, List<double>>{};
+      for (final c in channels) {
+        samplesByChannel[c.id] = <double>[];
+      }
+      int sampleCount = 0;
+      await for (final s in reader.readSamples()) {
+        if (sampleCount >= 5000) break;
+        for (final c in channels) {
+          final v = s.values[c.id];
+          if (v != null) samplesByChannel[c.id]!.add(v);
+        }
+        sampleCount++;
+      }
+      // Computed leads from Lead I/II.
+      final l1 = samplesByChannel['ecg1'];
+      final l2 = samplesByChannel['ecg2'];
+      if (l1 != null && l2 != null) {
+        final n = l1.length < l2.length ? l1.length : l2.length;
+        samplesByChannel['lead_iii'] = [
+          for (var i = 0; i < n; i++) l2[i] - l1[i]
+        ];
+        samplesByChannel['avr'] = [
+          for (var i = 0; i < n; i++) -(l1[i] + l2[i]) / 2
+        ];
+        samplesByChannel['avl'] = [
+          for (var i = 0; i < n; i++) l1[i] - l2[i] / 2
+        ];
+        samplesByChannel['avf'] = [
+          for (var i = 0; i < n; i++) l2[i] - l1[i] / 2
+        ];
+      }
+
       final doc = pw.Document();
-      doc.addPage(pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        build: (ctx) => pw.Stack(
-          children: [
-            // Grid
-            pw.Positioned.fill(
-              child: pw.CustomPaint(
-                size: PdfPoint(PdfPageFormat.a4.width, PdfPageFormat.a4.height),
-                painter: (canvas, size) {
-                  const mm = 2.83465; // 1 mm in PDF points
-                  final light = PdfColor.fromHex('#D9D9D9');
-                  final bold = PdfColor.fromHex('#A6A6A6');
-                  // vertical 1mm
-                  for (double x = 0; x <= size.x; x += mm) {
+      for (final entry in samplesByChannel.entries) {
+        final leadId = entry.key;
+        final samples = entry.value;
+        if (samples.isEmpty) continue;
+        doc.addPage(pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          build: (ctx) => pw.Stack(
+            children: [
+              pw.Positioned.fill(
+                child: pw.CustomPaint(
+                  size: PdfPoint(PdfPageFormat.a4.width, PdfPageFormat.a4.height),
+                  painter: (canvas, size) {
+                    const mm = 2.83465;
+                    final light = PdfColor.fromHex('#D9D9D9');
+                    final bold = PdfColor.fromHex('#A6A6A6');
+                    for (double x = 0; x <= size.x; x += mm) {
+                      canvas
+                        ..setColor(light)
+                        ..setLineWidth(0.3)
+                        ..moveTo(x, 0)
+                        ..lineTo(x, size.y)
+                        ..strokePath();
+                    }
+                    for (double y = 0; y <= size.y; y += mm) {
+                      canvas
+                        ..setColor(light)
+                        ..setLineWidth(0.3)
+                        ..moveTo(0, y)
+                        ..lineTo(size.x, y)
+                        ..strokePath();
+                    }
+                    for (double x = 0; x <= size.x; x += 5 * mm) {
+                      canvas
+                        ..setColor(bold)
+                        ..setLineWidth(0.6)
+                        ..moveTo(x, 0)
+                        ..lineTo(x, size.y)
+                        ..strokePath();
+                    }
+                    for (double y = 0; y <= size.y; y += 5 * mm) {
+                      canvas
+                        ..setColor(bold)
+                        ..setLineWidth(0.6)
+                        ..moveTo(0, y)
+                        ..lineTo(size.x, y)
+                        ..strokePath();
+                    }
+                    // Trace
+                    final traceColor = PdfColor.fromHex('#000000');
                     canvas
-                      ..setColor(light)
-                      ..setLineWidth(0.3)
-                      ..moveTo(x, 0)
-                      ..lineTo(x, size.y)
-                      ..strokePath();
-                  }
-                  // horizontal 1mm
-                  for (double y = 0; y <= size.y; y += mm) {
-                    canvas
-                      ..setColor(light)
-                      ..setLineWidth(0.3)
-                      ..moveTo(0, y)
-                      ..lineTo(size.x, y)
-                      ..strokePath();
-                  }
-                  // 5mm bold
-                  for (double x = 0; x <= size.x; x += 5 * mm) {
-                    canvas
-                      ..setColor(bold)
-                      ..setLineWidth(0.6)
-                      ..moveTo(x, 0)
-                      ..lineTo(x, size.y)
-                      ..strokePath();
-                  }
-                  for (double y = 0; y <= size.y; y += 5 * mm) {
-                    canvas
-                      ..setColor(bold)
-                      ..setLineWidth(0.6)
-                      ..moveTo(0, y)
-                      ..lineTo(size.x, y)
-                      ..strokePath();
-                  }
-                },
+                      ..setColor(traceColor)
+                      ..setLineWidth(1.0);
+                    final baseline = size.y / 2;
+                    final xStep = samples.length > 1 ? size.x / (samples.length - 1) : 0.0;
+                    var first = true;
+                    for (var i = 0; i < samples.length; i++) {
+                      final x = i * xStep;
+                      final y = baseline - samples[i] * 2.0;
+                      if (first) {
+                        canvas.moveTo(x, y);
+                        first = false;
+                      } else {
+                        canvas.lineTo(x, y);
+                      }
+                    }
+                    canvas.strokePath();
+                  },
+                ),
               ),
-            ),
-            pw.Padding(
-              padding: const pw.EdgeInsets.all(20),
-              child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  pw.Text('PortaStudio ECG Export',
-                      style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
-                  pw.SizedBox(height: 8),
-                  pw.Text('Source: ${path.basename(inputFilePath)}'),
-                  pw.Text('Device: ${metadata.deviceId}'),
-                  pw.Text('Duration: ${_formatDuration(metadata.recordingDuration)}'),
-                  pw.Text('Channels: ${channels.map((c) => c.id).join(', ')}'),
-                ],
+              pw.Padding(
+                padding: const pw.EdgeInsets.all(20),
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text('Lead $leadId',
+                        style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+                    pw.Text('PortaStudio ECG Export'),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
-      ));
+            ],
+          ),
+        ));
+      }
       final bytes = await doc.save();
       await File(outputPath).writeAsBytes(bytes);
       _isExporting = false;
