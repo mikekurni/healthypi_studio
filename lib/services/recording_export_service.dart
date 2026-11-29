@@ -433,6 +433,9 @@ class RecordingExportService extends ChangeNotifier {
         sampleCount++;
       }
       // Computed leads from Lead I/II.
+      samplesByChannel['v4'] = <double>[];
+      samplesByChannel['v5'] = <double>[];
+      samplesByChannel['v6'] = <double>[];
       final l1 = samplesByChannel['ecg1'];
       final l2 = samplesByChannel['ecg2'];
       if (l1 != null && l2 != null) {
@@ -460,6 +463,9 @@ class RecordingExportService extends ChangeNotifier {
         'avl': 'aVL',
         'avf': 'aVF',
         'ecg3': 'V1',
+        'v4': 'V4',
+        'v5': 'V5',
+        'v6': 'V6',
       };
       doc.addPage(pw.Page(
         pageFormat: PdfPageFormat.a4.landscape,
@@ -476,9 +482,9 @@ class RecordingExportService extends ChangeNotifier {
               child: pw.Column(
                 children: [
                   for (final row in [
-                    ['ecg1','avr','ecg3'],
-                    ['ecg2','avl','ecg3'],
-                    ['lead_iii','avf','ecg3'],
+                    ['ecg1','avr','ecg3','v4'],
+                    ['ecg2','avl','ecg3','v5'],
+                    ['lead_iii','avf','ecg3','v6'],
                   ])
                     pw.Expanded(
                       child: pw.Row(
@@ -493,14 +499,26 @@ class RecordingExportService extends ChangeNotifier {
                                       child: pw.CustomPaint(
                                         painter: (canvas, size) {
                                           final samples = samplesByChannel[key];
-                                          if (samples == null || samples.isEmpty) return;
-                                          const mm = 2.83465;
-                                          final light = PdfColor.fromHex('#D9D9D9');
-                                          for (double x = 0; x <= size.x; x += mm) {
-                                            canvas..setColor(light)..setLineWidth(0.2)..moveTo(x,0)..lineTo(x,size.y)..strokePath();
+                                          if (samples == null || samples.isEmpty) {
+                                            final baseline = size.y / 2;
+                                            canvas..setColor(PdfColor.fromHex('#000000'))..setLineWidth(0.8)..moveTo(0, baseline)..lineTo(size.x, baseline)..strokePath();
+                                            return;
                                           }
-                                          for (double y = 0; y <= size.y; y += mm) {
-                                            canvas..setColor(light)..setLineWidth(0.2)..moveTo(0,y)..lineTo(size.x,y)..strokePath();
+                                          const mm = 2.83465;
+                                          final light = PdfColor.fromHex('#BFBFBF');
+                                          // 1 mm dotted grid
+                                          for (double x = 0; x <= size.x; x += mm) {
+                                            for (double y = 0; y <= size.y; y += mm) {
+                                              canvas..setColor(light)..setLineWidth(0.6)..moveTo(x, y)..lineTo(x + 0.01, y)..strokePath();
+                                            }
+                                          }
+                                          // 5 mm bold squares
+                                          final bold = PdfColor.fromHex('#808080');
+                                          for (double x = 0; x <= size.x; x += 5 * mm) {
+                                            canvas..setColor(bold)..setLineWidth(0.8)..moveTo(x,0)..lineTo(x,size.y)..strokePath();
+                                          }
+                                          for (double y = 0; y <= size.y; y += 5 * mm) {
+                                            canvas..setColor(bold)..setLineWidth(0.8)..moveTo(0,y)..lineTo(size.x,y)..strokePath();
                                           }
                                           final traceColor = PdfColor.fromHex('#000000');
                                           canvas..setColor(traceColor)..setLineWidth(0.8);
@@ -511,7 +529,7 @@ class RecordingExportService extends ChangeNotifier {
                                             final v = samples[i];
                                             if (!v.isFinite) continue;
                                             final x = i * xStep;
-                                            final y = baseline - v * 2.0;
+                                            final y = baseline - v * 28.3465;
                                             if (first) { canvas.moveTo(x, y); first = false; }
                                             else { canvas.lineTo(x, y); }
                                           }
