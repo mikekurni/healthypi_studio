@@ -8,21 +8,19 @@ void main() {
     s.patientId = '123123';
     s.age = 61;
     s.gender = 'M';
-    s.height = '6 ft 3 in';
-    s.weight = '223 lbs';
+    s.heightCm = 161;
+    s.weightKg = 39;
     s.location = 'Room 2';
     s.comments = 'Resting supine.';
-    s.interpretation = 'Normal sinus rhythm';
 
     expect(s.patientName, 'Willy McKee');
     expect(s.patientId, '123123');
     expect(s.age, 61);
     expect(s.gender, 'M');
-    expect(s.height, '6 ft 3 in');
-    expect(s.weight, '223 lbs');
+    expect(s.heightCm, 161);
+    expect(s.weightKg, 39);
     expect(s.location, 'Room 2');
     expect(s.comments, 'Resting supine.');
-    expect(s.interpretation, 'Normal sinus rhythm');
     expect(s.pillLabel, 'S-001 · Willy McKee');
     expect(s.hasPatient, isTrue);
   });

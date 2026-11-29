@@ -2,8 +2,10 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import 'ecg_report_layout.dart';
+import 'ecg_report_measurements.dart';
 import 'ecg_report_reader.dart';
 import 'ecg_report_series.dart';
+import '../utils/measurement_units.dart';
 
 /// Facts printed on the report summary page.
 class EcgReportSummary {
@@ -27,6 +29,7 @@ class EcgReportSummary {
     this.filterDescription = 'None',
     this.interpretation = '',
     this.comments = '',
+    this.heartRateBpm,
     required this.recordedLeads,
     required this.missingLeads,
   });
@@ -45,22 +48,39 @@ class EcgReportSummary {
     required double paperSpeedMmPerSec,
     required double gainMmPerMv,
     String filterDescription = 'None',
-    String? interpretation,
     String? comments,
+    bool metricUnits = true,
   }) {
     final tags = window.metadata.sessionMetadata?.customTags ?? const {};
     final subject = window.metadata.subjectMetadata;
+    final heightCm = double.tryParse(tags['heightCm'] ?? '');
+    final weightKg = double.tryParse(tags['weightKg'] ?? '');
     return EcgReportSummary(
       patientName: patientName ?? tags['patientName'] ?? '',
       patientId: patientId ?? tags['patientId'] ?? subject?.subjectId ?? '',
       age: age ?? subject?.age,
       gender: gender ?? subject?.gender,
-      height: height ?? tags['height'] ?? '',
-      weight: weight ?? tags['weight'] ?? '',
+      height: height ??
+          (heightCm != null
+              ? formatHeight(heightCm, metric: metricUnits)
+              : _legacyMeasurement(
+                  tags['height'],
+                  metric: metricUnits,
+                  isHeight: true,
+                )),
+      weight: weight ??
+          (weightKg != null
+              ? formatWeight(weightKg, metric: metricUnits)
+              : _legacyMeasurement(
+                  tags['weight'],
+                  metric: metricUnits,
+                  isHeight: false,
+                )),
       recordedAt: window.metadata.createdAt,
-      deviceName: window.metadata.deviceName.isNotEmpty
-          ? window.metadata.deviceName
-          : window.metadata.deviceId,
+      deviceName: ecgReportDeviceName(
+        window.metadata.deviceName,
+        window.metadata.deviceId,
+      ),
       location: location ?? window.metadata.sessionMetadata?.location ?? '',
       recordingDurationSeconds:
           window.metadata.recordingDuration.inMicroseconds / 1e6,
@@ -71,8 +91,9 @@ class EcgReportSummary {
       paperSpeedMmPerSec: paperSpeedMmPerSec,
       gainMmPerMv: gainMmPerMv,
       filterDescription: filterDescription,
-      interpretation: interpretation ?? tags['interpretation'] ?? '',
+      interpretation: '',
       comments: comments ?? tags['comments'] ?? '',
+      heartRateBpm: measureEcgReport(series).heartRateBpm,
       recordedLeads: series.leads.values
           .where((lead) => lead.available)
           .map((lead) => lead.lead)
@@ -103,6 +124,7 @@ class EcgReportSummary {
   final String filterDescription;
   final String interpretation;
   final String comments;
+  final int? heartRateBpm;
 
   final List<EcgLead> recordedLeads;
   final List<EcgLead> missingLeads;
@@ -231,7 +253,7 @@ List<EcgReportSummarySection> ecgReportSummarySections(
         ],
       ),
       EcgReportSummarySection(
-        title: 'Interpretation',
+        title: 'Interpretation (device AI)',
         rows: [
           EcgReportSummaryRow(
             label: 'Notes',
@@ -380,4 +402,32 @@ String ecgReportFormatDateTime(DateTime value) {
   String two(int number) => number.toString().padLeft(2, '0');
   return '${value.year}-${two(value.month)}-${two(value.day)} '
       '${two(value.hour)}:${two(value.minute)}';
+}
+
+
+/// Report branding. Old recordings were written as HealthyPi6; the report
+/// always shows PortaCardio 6, with a simulated marker only for demo data.
+String ecgReportDeviceName(String deviceName, String deviceId) {
+  final simulated =
+      '$deviceName $deviceId'.toLowerCase().contains('simulated');
+  return simulated ? 'PortaCardio 6 (simulated)' : 'PortaCardio 6';
+}
+
+
+String _legacyMeasurement(
+  String? raw, {
+  required bool metric,
+  required bool isHeight,
+}) {
+  final text = raw?.trim() ?? '';
+  if (text.isEmpty) return '';
+  final value = double.tryParse(text);
+  if (value == null) return text;
+
+  final canonical = isHeight
+      ? heightCmFromInput(value, metric: metric)
+      : weightKgFromInput(value, metric: metric);
+  return isHeight
+      ? formatHeight(canonical, metric: metric)
+      : formatWeight(canonical, metric: metric);
 }

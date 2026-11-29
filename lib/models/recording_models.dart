@@ -256,7 +256,7 @@ class RecordingMetadata {
   RecordingMetadata({
     this.fileFormatVersion = '1.0',
     required this.deviceId,
-    this.deviceName = 'HealthyPi6',
+    this.deviceName = 'PortaCardio 6',
     // Empty means "not read from the device". It is never defaulted to a
     // version number: the header is what an analysis tool trusts later.
     this.firmwareVersion = '',
@@ -287,7 +287,7 @@ class RecordingMetadata {
       RecordingMetadata(
         fileFormatVersion: json['fileFormatVersion'] as String? ?? '1.0',
         deviceId: json['deviceId'] as String,
-        deviceName: json['deviceName'] as String? ?? 'HealthyPi6',
+        deviceName: json['deviceName'] as String? ?? 'PortaCardio 6',
         firmwareVersion: json['firmwareVersion'] as String? ?? '1.0.0',
         createdAt: json['createdAt'] != null
             ? DateTime.parse(json['createdAt'] as String)

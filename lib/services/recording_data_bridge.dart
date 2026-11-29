@@ -1,9 +1,12 @@
-import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:collection';
+
+import 'package:flutter/foundation.dart';
+
 import '../controllers/channel_controller.dart';
-import '../services/recording_engine.dart';
 import '../models/recording_models.dart';
+import 'recording_engine.dart';
+import 'recording_sample_clock.dart';
 
 /// Bridges ChannelController and RecordingEngine for automatic recording
 ///
@@ -18,11 +21,12 @@ class RecordingDataBridge extends ChangeNotifier {
   Timer? _flushTimer;
 
   // Buffer for batch writing (improves performance)
-  final Queue<Map<String, double>> _sampleQueue = Queue();
+  final Queue<_QueuedSample> _sampleQueue = Queue();
   static const int _batchSize = 100; // Write every 100 samples
 
   int _totalSamplesForwarded = 0;
   DateTime? _recordingStartTime;
+  RecordingSampleClock? _sampleClock;
 
   /// Constructor
   RecordingDataBridge({
@@ -57,15 +61,19 @@ class RecordingDataBridge extends ChangeNotifier {
     } else if (wasRecording && !_isRecording) {
       _stopRecordingFlow();
     }
+
+    if (newState == RecordingState.stopped || newState == RecordingState.idle) {
+      _resetSession();
+    }
   }
 
   void _startRecordingFlow() {
-    _recordingStartTime = DateTime.now();
-    _totalSamplesForwarded = 0;
+    _recordingStartTime ??= DateTime.now();
+    _sampleClock ??= RecordingSampleClock(samplingRate: _currentSamplingRate());
     _sampleQueue.clear();
 
     // Start periodic flush timer (every 100ms)
-    _flushTimer = Timer.periodic(
+    _flushTimer ??= Timer.periodic(
       const Duration(milliseconds: 100),
       (_) => _flushSampleQueue(),
     );
@@ -87,7 +95,25 @@ class RecordingDataBridge extends ChangeNotifier {
     debugPrint('✅ RecordingDataBridge: Stopped recording flow');
     debugPrint('   Total samples forwarded: $_totalSamplesForwarded');
     debugPrint('   Duration: ${duration.inSeconds}s');
-    debugPrint('   Avg rate: ${_totalSamplesForwarded / duration.inSeconds.clamp(1, double.infinity)} samples/sec');
+    debugPrint(
+        '   Avg rate: ${_totalSamplesForwarded / duration.inSeconds.clamp(1, double.infinity)} samples/sec');
+  }
+
+  void _resetSession() {
+    _recordingStartTime = null;
+    _sampleClock = null;
+    _totalSamplesForwarded = 0;
+    _sampleQueue.clear();
+  }
+
+  double _currentSamplingRate() {
+    final ecg = channelController.channels['ecg1'];
+    if (ecg != null && ecg.samplingRate > 0) return ecg.samplingRate;
+    if (channelController.channels.isNotEmpty) {
+      final rate = channelController.channels.values.first.samplingRate;
+      if (rate > 0) return rate;
+    }
+    return 500;
   }
 
   // ============= DATA FORWARDING =============
@@ -98,9 +124,15 @@ class RecordingDataBridge extends ChangeNotifier {
   /// Data is batched and periodically flushed to the RecordingEngine.
   void onDataAdded(Map<String, double> channelValues) {
     if (!_isRecording) return;
+    final clock = _sampleClock;
+    if (clock == null) return;
 
-    // Add to queue
-    _sampleQueue.add(Map.from(channelValues));
+    // Timestamp at ingest, not at flush. A flush batch used to give every
+    // sample the same time, which collapsed the PDF trace into steps.
+    _sampleQueue.add(_QueuedSample(
+      values: Map.from(channelValues),
+      timestampMicros: clock.next(),
+    ));
 
     // Flush if batch size reached
     if (_sampleQueue.length >= _batchSize) {
@@ -112,18 +144,13 @@ class RecordingDataBridge extends ChangeNotifier {
     if (_sampleQueue.isEmpty) return;
 
     final samples = <MultiChannelSample>[];
-    final now = DateTime.now();
 
     while (_sampleQueue.isNotEmpty) {
-      final values = _sampleQueue.removeFirst();
+      final queued = _sampleQueue.removeFirst();
       samples.add(MultiChannelSample(
         sequenceNumber: _totalSamplesForwarded + samples.length,
-        // Relative to the recording start, like addSample already does, so the
-        // reader and the CSV exporter can turn them back into wall-clock time.
-        timestampMicros: _recordingStartTime == null
-            ? 0
-            : now.difference(_recordingStartTime!).inMicroseconds,
-        values: values,
+        timestampMicros: queued.timestampMicros,
+        values: queued.values,
       ));
     }
 
@@ -134,8 +161,9 @@ class RecordingDataBridge extends ChangeNotifier {
 
       // Periodic status update (every 1000 samples)
       if (_totalSamplesForwarded % 1000 == 0) {
-        debugPrint('📊 RecordingDataBridge: Forwarded $_totalSamplesForwarded samples '
-                   '(queue: ${_sampleQueue.length})');
+        debugPrint(
+            '📊 RecordingDataBridge: Forwarded $_totalSamplesForwarded samples '
+            '(queue: ${_sampleQueue.length})');
       }
     } catch (e) {
       debugPrint('❌ RecordingDataBridge: Error flushing samples: $e');
@@ -174,4 +202,14 @@ class RecordingDataBridge extends ChangeNotifier {
     debugPrint('✅ RecordingDataBridge disposed');
     super.dispose();
   }
+}
+
+class _QueuedSample {
+  const _QueuedSample({
+    required this.values,
+    required this.timestampMicros,
+  });
+
+  final Map<String, double> values;
+  final int timestampMicros;
 }

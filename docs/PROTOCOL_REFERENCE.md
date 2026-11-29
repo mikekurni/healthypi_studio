@@ -123,6 +123,41 @@ ECG is 500 Hz, PPG is 250 Hz. The parser keeps a PPG FIFO and pops one real PPG 
 
 ---
 
+### 1.5 Firmware ECG interpretation (INFER)
+
+The HealthyLink compute module classifies one beat and publishes a 16-byte
+`hp6_infer_sample` on channel 8 (`Hp6Channel.infer`):
+
+| Off | Size | Field |
+|---|---|---|
+| 0 | 4 | `ts_ms` (device uptime, not session-relative) |
+| 4 | 2 | `model_id` |
+| 6 | 1 | `class_id` |
+| 7 | 1 | `confidence` (0-255, winning score rescaled) |
+| 8 | 5 | `scores[5]`, AAMI class order |
+| 13 | 1 | `flags` |
+| 14 | 2 | padding |
+
+AAMI class order:
+
+- `0 N` normal / bundle-branch block
+- `1 S` supraventricular ectopic
+- `2 V` ventricular ectopic
+- `3 F` fusion
+- `4 Q` unclassifiable / paced
+
+Flags:
+
+- `0x01 HP6_INF_STUB`: not a real inference; Studio drops it.
+- `0x02 HP6_INF_LOW_CONF`: below the model's usable confidence.
+- `0x04 HP6_INF_ECG_SUSPECT`: poor-quality input trace.
+
+Studio already parses the stream as `InferSample` via `DataParser.inferStream`
+and counts `inferSamplesReceived` / `inferStubsDropped`. Nothing consumes the
+stream yet: results are not persisted in `.hpd`, not shown on Live, and not
+printed in the report. That integration is tracked in `tasks/backlog.md`.
+Do not use a manually typed interpretation in its place.
+
 ## 2. OpenView packets (the Wi-Fi format)
 
 The M7 never sends these. The ESP32-C6 repacks samples into **OpenView v2** for TCP 5000 and UDP 5001, and `OpenViewParser` decodes the 50-byte data frames: header `0A FA 2B 02 02`, body `<I6iBHBBH2i>` (seq, ecg1-3, resp, ppg red/ir, ppg_valid `0xFF`, hr u16, spo2 u8, rr u8, temp centi-°C u16, adc1/2), footer `00 0B`. The reference is healthypi-6-fw `tools/healthypi/src/healthypi/openview/protocol.py`. HRV (27 B) and EEG (51 B) frames are stepped over by length. v1 is emitted by no current firmware and is counted, not decoded. Tests: `test/openview_decode_test.dart`.

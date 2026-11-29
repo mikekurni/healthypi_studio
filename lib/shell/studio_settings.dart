@@ -28,11 +28,10 @@ class StudioSession extends ChangeNotifier {
   String _protocolNote = '';
   int? _age;
   String _gender = '';
-  String _height = '';
-  String _weight = '';
+  double? _heightCm;
+  double? _weightKg;
   String _location = '';
   String _comments = '';
-  String _interpretation = '';
 
   String get sessionId => _sessionId;
   String get patientName => _patientName;
@@ -40,11 +39,10 @@ class StudioSession extends ChangeNotifier {
   String get protocolNote => _protocolNote;
   int? get age => _age;
   String get gender => _gender;
-  String get height => _height;
-  String get weight => _weight;
+  double? get heightCm => _heightCm;
+  double? get weightKg => _weightKg;
   String get location => _location;
   String get comments => _comments;
-  String get interpretation => _interpretation;
 
   /// The pill text in the app bar: session id, then the patient when set.
   String get pillLabel {
@@ -90,15 +88,15 @@ class StudioSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  set height(String value) {
-    if (_height == value) return;
-    _height = value;
+  set heightCm(double? value) {
+    if (_heightCm == value) return;
+    _heightCm = value;
     notifyListeners();
   }
 
-  set weight(String value) {
-    if (_weight == value) return;
-    _weight = value;
+  set weightKg(double? value) {
+    if (_weightKg == value) return;
+    _weightKg = value;
     notifyListeners();
   }
 
@@ -114,11 +112,6 @@ class StudioSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  set interpretation(String value) {
-    if (_interpretation == value) return;
-    _interpretation = value;
-    notifyListeners();
-  }
 }
 
 /// App preferences that the chrome and every screen read.

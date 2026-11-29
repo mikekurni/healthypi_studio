@@ -29,8 +29,8 @@ void main() {
     sampleRate: 500,
     paperSpeedMmPerSec: 25,
     gainMmPerMv: 10,
-    interpretation: 'Normal sinus rhythm',
     comments: 'Resting supine.',
+    heartRateBpm: 72,
     recordedLeads: const [EcgLead.i, EcgLead.ii, EcgLead.v1],
     missingLeads: const [
       EcgLead.v2,
@@ -48,7 +48,7 @@ void main() {
       'Patient Details',
       'Recording Details',
       'Measurements',
-      'Interpretation',
+      'Interpretation (device AI)',
       'Comments',
     ]);
     expect(blocks[0].rows.map((row) => row.value), [
@@ -62,8 +62,9 @@ void main() {
     expect(blocks[1].rows[0].value, '2026-11-29 18:47');
     expect(blocks[1].rows[1].value, 'HealthyPi 6');
     expect(blocks[1].rows[2].value, 'Room 2');
-    expect(blocks[2].rows.every((row) => row.value == '--'), isTrue);
-    expect(blocks[3].rows[0].value, 'Normal sinus rhythm');
+    expect(blocks[2].rows[0].value, '72 bpm');
+    expect(blocks[2].rows.skip(1).every((row) => row.value == '--'), isTrue);
+    expect(blocks[3].rows[0].value, '--');
     expect(blocks[4].rows[0].value, 'Resting supine.');
   });
 

@@ -40,3 +40,17 @@
 ## Checkpoints
 - [x] Analyze/tests after each phase
 - [x] Review rendered PDF against source pages 1, 4, 5, and 7
+
+## Follow-up: Report accuracy fixes
+- [x] Timestamp every recorded sample
+- [x] Repair legacy flush-batch timestamps
+- [x] Normalize device branding
+- [x] Remove manual Interpretation input
+- [x] Add device AI Interpretation placeholder
+- [x] Add unit-aware height and weight
+- [x] Add heart-rate measurement
+- [x] Add firmware AI and option C backlog
+- [x] Update docs
+- [x] Add bold red column dividers
+- [x] Cascade filters and keep recordings raw
+- [x] Apply ECG filter to the PDF and footer

@@ -316,8 +316,11 @@ class ChannelController extends ChangeNotifier {
   /// PERFORMANCE: Does NOT call notifyListeners() - data updates don't need UI rebuilds
   /// UI updates happen when chart reads data from buffers on paint events
   void addDataPointsSync(Map<String, double> channelValues) {
-    // Apply filtering if enabled (use injected service if available, else fall back to extension)
+    // Apply filtering if enabled (use injected service if available, else fall back to extension).
+    // The display path gets filtered values; the recording path gets the raw
+    // samples so the .hpd stays raw.
     final filters = _filterService ?? filterService;
+    final rawValues = channelValues;
     Map<String, double> processedValues = channelValues;
 
     if (filters.isFilteringEnabled) {
@@ -354,7 +357,7 @@ class ChannelController extends ChangeNotifier {
     // with the rest: a saved file should open with the leads that were on
     // screen, and the writer orders columns by the header, not by this map.
     if (_recordingBridge != null) {
-      _recordingBridge.onDataAdded(processedValues);
+      _recordingBridge.onDataAdded(rawValues);
     }
 
     // Auto-scale channels that have autoscale enabled

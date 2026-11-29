@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/filter_models.dart';
 import '../../services/digital_filter.dart';
+import '../../services/filter_chain_controller.dart';
 import '../../services/filter_integration_service.dart';
 import '../../services/live_data_pump.dart';
 import '../../shell/screen_frame.dart';
@@ -164,33 +165,21 @@ class FiltersScreenState extends State<FiltersScreen> {
       _chains.firstWhere((c) => c.channelIds.contains(channelId),
           orElse: () => _chains.first);
 
-  /// Push the chain into the service the acquisition path actually uses.
+  /// Push the whole chain into the service the acquisition path actually uses.
   ///
-  /// `FilterIntegrationService` holds one filter per channel, so the enabled
-  /// stage with the narrowest effect is the one applied; the rest are shown but
-  /// noted as pending in the side panel.
+  /// Every enabled stage is installed, in order. The same ECG values are
+  /// published to [FilterChainController] so the PDF report can apply them
+  /// offline to the raw recording.
   void _apply() {
     final service = context.read<FilterIntegrationService>();
+    final filterController = context.read<FilterChainController>();
     final mains = context.read<StudioSettings>().mains.hz.toDouble();
     var anyEnabled = false;
 
     for (final chain in _chains) {
-      final stage = chain.stages.firstWhere(
-        (s) => s.enabled,
-        orElse: () => FilterStage(
-          name: 'none',
-          type: FilterType.lowpass,
-          enabled: false,
-          value: 0,
-          min: 0,
-          max: 1,
-        ),
-      );
-      for (final channelId in chain.channelIds) {
-        if (!stage.enabled) {
-          service.removeFilterFromChannel(channelId);
-          continue;
-        }
+      final designs = <FilterDesign>[];
+      for (final stage in chain.stages) {
+        if (!stage.enabled) continue;
         final design = FilterDesign(
           type: stage.type,
           cutoffLow: stage.followsMains ? mains : stage.value,
@@ -199,16 +188,42 @@ class FiltersScreenState extends State<FiltersScreen> {
           samplingRate: chain.samplingRate,
           qFactor: stage.type == FilterType.notch ? 30 : null,
         );
-        final error = design.validate();
-        if (error != null) {
-          debugPrint('⚠️ ${chain.name} ${stage.name}: $error');
+        if (design.validate() != null) {
+          debugPrint('⚠️ ${chain.name} ${stage.name}: invalid filter');
           continue;
         }
-        service.applyFilterToChannel(channelId, design);
-        anyEnabled = true;
+        designs.add(design);
       }
+
+      for (final channelId in chain.channelIds) {
+        if (designs.isEmpty) {
+          service.removeFilterFromChannel(channelId);
+        } else {
+          service.setChannelChain(channelId, designs);
+        }
+      }
+      if (designs.isNotEmpty) anyEnabled = true;
     }
     service.setFilteringEnabled(anyEnabled);
+
+    final ecg = _chains.firstWhere((chain) => chain.id == 'ecg');
+    final highPass = _stageOf(ecg, FilterType.highpass);
+    final lowPass = _stageOf(ecg, FilterType.lowpass);
+    final notch = _stageOf(ecg, FilterType.notch);
+    filterController.setEcg(EcgFilterSpec(
+      enabled: ecg.stages.any((stage) => stage.enabled),
+      highPassHz: highPass?.enabled == true ? highPass!.value : null,
+      lowPassHz: lowPass?.enabled == true ? lowPass!.value : null,
+      notchEnabled: notch?.enabled == true,
+      mainsHz: mains.toInt(),
+    ));
+  }
+
+  static FilterStage? _stageOf(ModalityChain chain, FilterType type) {
+    for (final stage in chain.stages) {
+      if (stage.type == type) return stage;
+    }
+    return null;
   }
 
   void _applyPreset(String name) {

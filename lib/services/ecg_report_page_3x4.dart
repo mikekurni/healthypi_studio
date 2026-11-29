@@ -2,6 +2,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import 'ecg_report_cell.dart';
+import 'ecg_report_grid.dart';
 import 'ecg_report_layout.dart';
 import 'ecg_report_series.dart';
 
@@ -105,46 +106,70 @@ pw.Page ecgReport3x4Page({
             child: header ?? _defaultHeader(font),
           ),
           pw.Expanded(
-            child: pw.Column(
+            child: pw.Stack(
               children: [
-                for (var row = 0; row < kEcgReport3x4Rows.length; row++)
-                  pw.Expanded(
-                    child: pw.Row(
-                      children: [
-                        for (var column = 0;
-                            column < kEcgReportColumnCount;
-                            column++)
-                          pw.Expanded(
-                            child: ecgReportLeadCell(
-                              series: series,
-                              lead: layout
-                                  .leadCells[row * kEcgReportColumnCount + column]
-                                  .lead,
-                              startSeconds: layout
-                                  .leadCells[row * kEcgReportColumnCount + column]
-                                  .startSeconds,
-                              endSeconds: layout
-                                  .leadCells[row * kEcgReportColumnCount + column]
-                                  .endSeconds,
-                              font: font,
-                              speedMmPerSec: speedMmPerSec,
-                              gainMmPerMv: gainMmPerMv,
-                              showCalibration: column == 0,
-                            ),
+                pw.Positioned.fill(
+                  child: pw.Column(
+                    children: [
+                      for (var row = 0; row < kEcgReport3x4Rows.length; row++)
+                        pw.Expanded(
+                          child: pw.Row(
+                            children: [
+                              for (
+                                var column = 0;
+                                column < kEcgReportColumnCount;
+                                column++
+                              )
+                                pw.Expanded(
+                                  child: ecgReportLeadCell(
+                                    series: series,
+                                    lead: layout
+                                        .leadCells[row * kEcgReportColumnCount +
+                                            column]
+                                        .lead,
+                                    startSeconds: layout
+                                        .leadCells[row * kEcgReportColumnCount +
+                                            column]
+                                        .startSeconds,
+                                    endSeconds: layout
+                                        .leadCells[row * kEcgReportColumnCount +
+                                            column]
+                                        .endSeconds,
+                                    font: font,
+                                    speedMmPerSec: speedMmPerSec,
+                                    gainMmPerMv: gainMmPerMv,
+                                    showCalibration: column == 0,
+                                  ),
+                                ),
+                            ],
                           ),
-                      ],
-                    ),
+                        ),
+                      pw.Expanded(
+                        child: ecgReportLeadCell(
+                          series: series,
+                          lead: layout.rhythm.lead,
+                          startSeconds: layout.rhythm.startSeconds,
+                          endSeconds: layout.rhythm.endSeconds,
+                          font: font,
+                          speedMmPerSec: speedMmPerSec,
+                          gainMmPerMv: gainMmPerMv,
+                          showCalibration: true,
+                        ),
+                      ),
+                    ],
                   ),
-                pw.Expanded(
-                  child: ecgReportLeadCell(
-                    series: series,
-                    lead: layout.rhythm.lead,
-                    startSeconds: layout.rhythm.startSeconds,
-                    endSeconds: layout.rhythm.endSeconds,
-                    font: font,
-                    speedMmPerSec: speedMmPerSec,
-                    gainMmPerMv: gainMmPerMv,
-                    showCalibration: true,
+                ),
+                pw.Positioned.fill(
+                  child: pw.CustomPaint(
+                    painter: (canvas, size) {
+                      canvas.setStrokeColor(ecgReportGridMajorColor);
+                      canvas.setLineWidth(kEcgReportGridLineWidthPt * 2.4);
+                      for (var i = 1; i < kEcgReportColumnCount; i++) {
+                        final x = size.x * i / kEcgReportColumnCount;
+                        canvas.drawLine(x, 0, x, size.y);
+                      }
+                      canvas.strokePath();
+                    },
                   ),
                 ),
               ],
@@ -161,15 +186,15 @@ pw.Page ecgReport3x4Page({
 }
 
 pw.Widget _defaultHeader(pw.Font font) => pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
-      children: [
-        pw.Text(
-          '3x4 Simultaneous ECG Report',
-          style: pw.TextStyle(
-            font: font,
-            fontSize: 14,
-            fontWeight: pw.FontWeight.bold,
-          ),
-        ),
-      ],
-    );
+  crossAxisAlignment: pw.CrossAxisAlignment.start,
+  children: [
+    pw.Text(
+      '3x4 Simultaneous ECG Report',
+      style: pw.TextStyle(
+        font: font,
+        fontSize: 14,
+        fontWeight: pw.FontWeight.bold,
+      ),
+    ),
+  ],
+);

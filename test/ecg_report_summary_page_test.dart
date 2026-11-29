@@ -27,7 +27,6 @@ void main() {
     sampleRate: 500,
     paperSpeedMmPerSec: 25,
     gainMmPerMv: 10,
-    interpretation: 'Normal sinus rhythm',
     comments: 'Resting supine.',
     recordedLeads: const [
       EcgLead.i,
@@ -56,7 +55,7 @@ void main() {
       'Recording Summary',
       'Leads',
       'Settings',
-      'Interpretation',
+      'Interpretation (device AI)',
       'Comments',
     ]);
 
@@ -86,7 +85,7 @@ void main() {
     expect(settings.rows[1].value, '10 mm/mV');
     expect(settings.rows[2].value, 'None');
 
-    expect(sections[5].rows[0].value, 'Normal sinus rhythm');
+    expect(sections[5].rows[0].value, '--');
     expect(sections[6].rows[0].value, 'Resting supine.');
   });
 
@@ -147,11 +146,9 @@ void main() {
       gender: 'M',
       paperSpeedMmPerSec: 25,
       gainMmPerMv: 10,
-      interpretation: 'Normal sinus rhythm',
-      comments: 'Resting supine.',
+        comments: 'Resting supine.',
     );
 
-    expect(built.interpretation, 'Normal sinus rhythm');
     expect(built.comments, 'Resting supine.');
     expect(built.recordedLeads, [
       EcgLead.i,
@@ -174,7 +171,7 @@ void main() {
     expect(built.reportWindowSeconds, closeTo(0.004, 1e-9));
     expect(built.reportWindowSamples, 3);
     expect(built.sampleRate, 500);
-    expect(built.deviceName, 'HealthyPi 6');
+    expect(built.deviceName, 'PortaCardio 6');
   });
 
   test('summary page builds and saves', () async {
@@ -205,9 +202,8 @@ void main() {
           customTags: const {
             'patientName': 'Willy McKee',
             'patientId': '123123',
-            'height': '6 ft 3 in',
-            'weight': '223 lbs',
-            'interpretation': 'Normal sinus rhythm',
+            'heightCm': '161',
+            'weightKg': '39',
             'comments': 'Resting supine.',
           },
         ),
@@ -229,10 +225,105 @@ void main() {
 
     expect(built.patientName, 'Willy McKee');
     expect(built.patientId, '123123');
-    expect(built.height, '6 ft 3 in');
-    expect(built.weight, '223 lbs');
+    expect(built.height, '161 cm');
+    expect(built.weight, '39 kg');
     expect(built.location, 'Lab');
-    expect(built.interpretation, 'Normal sinus rhythm');
     expect(built.comments, 'Resting supine.');
+  });
+
+  test('device branding is PortaCardio 6', () {
+    expect(
+      ecgReportDeviceName('HealthyPi6', 'healthy-pi-6'),
+      'PortaCardio 6',
+    );
+    expect(
+      ecgReportDeviceName('HealthyPi6', 'PortaCardio 6 (simulated)'),
+      'PortaCardio 6 (simulated)',
+    );
+    expect(
+      ecgReportDeviceName('PortaCardio 6', 'PortaCardio 6'),
+      'PortaCardio 6',
+    );
+  });
+
+  test('fromSeries formats height and weight in imperial units', () {
+    final channels = [
+      ChannelInfo(id: 'ecg1', name: 'ECG I', unit: 'mV', samplingRate: 500),
+      ChannelInfo(id: 'ecg2', name: 'ECG II', unit: 'mV', samplingRate: 500),
+      ChannelInfo(id: 'ecg3', name: 'ECG V1', unit: 'mV', samplingRate: 500),
+    ];
+    final window = EcgReportWindow(
+      metadata: RecordingMetadata(
+        deviceId: 'healthy-pi-6',
+        channels: channels,
+        sessionMetadata: SessionMetadata(
+          protocolName: 'rest',
+          customTags: const {'heightCm': '161', 'weightKg': '39'},
+        ),
+      ),
+      channels: channels,
+      timesSeconds: const [0, 0.002],
+      samplesByChannel: {
+        'ecg1': [1, 2],
+        'ecg2': [4, 5],
+        'ecg3': [0.1, 0.2],
+      },
+    );
+    final built = EcgReportSummary.fromSeries(
+      series: buildEcgReportSeries(window),
+      window: window,
+      paperSpeedMmPerSec: 25,
+      gainMmPerMv: 10,
+      metricUnits: false,
+    );
+
+    expect(built.height, '5 ft 3.4 in');
+    expect(built.weight, '86 lb');
+  });
+
+  test('legacy numeric height and weight pick up units', () {
+    final channels = [
+      ChannelInfo(id: 'ecg1', name: 'ECG I', unit: 'mV', samplingRate: 500),
+      ChannelInfo(id: 'ecg2', name: 'ECG II', unit: 'mV', samplingRate: 500),
+      ChannelInfo(id: 'ecg3', name: 'ECG V1', unit: 'mV', samplingRate: 500),
+    ];
+    EcgReportSummary build({
+      required String height,
+      required String weight,
+      required bool metric,
+    }) {
+      final window = EcgReportWindow(
+        metadata: RecordingMetadata(
+          deviceId: 'healthy-pi-6',
+          channels: channels,
+          sessionMetadata: SessionMetadata(
+            protocolName: 'rest',
+            customTags: {'height': height, 'weight': weight},
+          ),
+        ),
+        channels: channels,
+        timesSeconds: const [0, 0.002],
+        samplesByChannel: {
+          'ecg1': [1, 2],
+          'ecg2': [4, 5],
+          'ecg3': [0.1, 0.2],
+        },
+      );
+      return EcgReportSummary.fromSeries(
+        series: buildEcgReportSeries(window),
+        window: window,
+        paperSpeedMmPerSec: 25,
+        gainMmPerMv: 10,
+        metricUnits: metric,
+      );
+    }
+
+    final metric = build(height: '161', weight: '39', metric: true);
+    expect(metric.height, '161 cm');
+    expect(metric.weight, '39 kg');
+
+    final imperial = build(height: '63', weight: '86', metric: false);
+    expect(imperial.height, '5 ft 3 in');
+    expect(imperial.weight, '86 lb');
   });
 }
